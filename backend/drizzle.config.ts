@@ -6,8 +6,10 @@ dotenv.config();
 export default defineConfig({
   schema: './src/db/schema.ts',
   out: './drizzle',
-  dialect: 'postgresql',
+  driver: 'pg',
   dbCredentials: {
-    url: process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/myapp',
+    connectionString: process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/myapp',
   },
+  strict: true,
+  verbose: true,
 });
