@@ -3,7 +3,7 @@
 #include "SPI.h"
 #include "driver/i2s.h"
 
-// ============== I2S & SD Card Pins ============== 
+// ============== I2S & SD Card Pins ==============
 // I2S
 #define I2S_WS_PIN   26 // LRCL, WS
 #define I2S_SCK_PIN  25 // BCLK, SCK
@@ -15,8 +15,10 @@
 #define SPI_MISO_PIN 19
 #define SPI_SCK_PIN  18
 
+// ============== Button Pin ============== 
+#define BUTTON_PIN 14 // GPIO pin for the button
+
 // ============== Recording Settings ============== 
-#define RECORD_DURATION_SEC 5
 const char* FILE_PATH = "/recording.wav";
 
 // I2S Configuration
@@ -28,6 +30,11 @@ const char* FILE_PATH = "/recording.wav";
 
 // WAV File Header
 const int WAV_HEADER_SIZE = 44;
+
+// Recording State
+File recording_file;
+bool is_recording = false;
+uint32_t total_bytes_recorded = 0;
 
 // Function Prototypes
 void writeWavHeader(File file, int sampleRate, int bitsPerSample, int channels);
@@ -82,60 +89,67 @@ void init_sd() {
   Serial.println("SD card initialized.");
 }
 
-void recordWavFile(const char* path, int duration_sec) {
-  Serial.printf("Starting %d-second recording to %s\n", duration_sec, path);
+void setup() {
+  Serial.begin(115200);
+  while (!Serial);
 
-  File file = SD.open(path, FILE_WRITE);
-  if (!file) {
-    Serial.println("Failed to open file for writing.");
-    return;
+  pinMode(BUTTON_PIN, INPUT);
+
+  init_sd();
+  init_i2s();
+  
+  Serial.println("Setup complete. Press and hold the button to record.");
+}
+
+void loop() {
+  // Check the button state
+  bool button_pressed = digitalRead(BUTTON_PIN);
+
+  // --- Start Recording ---
+  if (button_pressed && !is_recording) {
+    is_recording = true;
+    total_bytes_recorded = 0;
+    
+    Serial.println("Starting recording...");
+    
+    // Open file for writing
+    recording_file = SD.open(FILE_PATH, FILE_WRITE);
+    if (!recording_file) {
+      Serial.println("Failed to open file for writing.");
+      is_recording = false; // Abort
+      return;
+    }
+    
+    // Write a placeholder WAV header
+    writeWavHeader(recording_file, I2S_SAMPLE_RATE, 32, 1);
   }
 
-  // Write a placeholder WAV header
-  writeWavHeader(file, I2S_SAMPLE_RATE, 32, 1);
-
-  // --- Start Recording Loop ---
-  uint8_t i2s_read_buf[I2S_READ_BUFFER_SIZE];
-  size_t bytes_read = 0;
-  uint32_t total_bytes_recorded = 0;
-  
-  long start_time = millis();
-  while (millis() - start_time < (duration_sec * 1000)) {
+  // --- Continue Recording ---
+  if (button_pressed && is_recording) {
+    uint8_t i2s_read_buf[I2S_READ_BUFFER_SIZE];
+    size_t bytes_read = 0;
+    
     esp_err_t result = i2s_read(I2S_PORT, i2s_read_buf, I2S_READ_BUFFER_SIZE, &bytes_read, portMAX_DELAY);
+    
     if (result == ESP_OK && bytes_read > 0) {
-      file.write(i2s_read_buf, bytes_read);
+      recording_file.write(i2s_read_buf, bytes_read);
       total_bytes_recorded += bytes_read;
     } else {
       Serial.printf("I2S read error: %d\n", result);
     }
   }
-  // --- End Recording Loop ---
 
-  Serial.printf("Recording complete. Total bytes recorded: %u\n", total_bytes_recorded);
+  // --- Stop Recording (End Processing) ---
+  if (!button_pressed && is_recording) {
+    is_recording = false;
+    Serial.printf("Recording complete. Total bytes recorded: %u\n", total_bytes_recorded);
 
-  // Update the WAV header with the correct file sizes
-  updateWavHeader(file, total_bytes_recorded);
-  
-  file.close();
-  Serial.println("File closed. Recording saved.");
-}
-
-void setup() {
-  Serial.begin(115200);
-  while (!Serial);
-
-  init_sd();
-  init_i2s();
-  
-  recordWavFile(FILE_PATH, RECORD_DURATION_SEC);
-  
-  Serial.println("Setup complete. ESP32 will restart in 10 seconds.");
-  delay(10000);
-  //ESP.restart();
-}
-
-void loop() {
-  // The main logic is in setup() for this single-run example.
+    // Update the WAV header with the correct file sizes
+    updateWavHeader(recording_file, total_bytes_recorded);
+    
+    recording_file.close();
+    Serial.println("File closed. Recording saved.");
+  }
 }
 
 // Writes a basic 44-byte WAV header to the file
