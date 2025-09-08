@@ -7,9 +7,7 @@ interface Mentor {
   id: number
   name: string
   photo_url?: string
-  department?: string
-  graduation_year?: string
-  nfc_tag_id?: string
+  course?: string
   created_at: string
 }
 
@@ -20,9 +18,7 @@ export default function AdminPage() {
   
   const [formData, setFormData] = useState({
     name: '',
-    department: '',
-    graduation_year: '',
-    nfc_tag_id: '',
+    course: '',
     photo_url: ''
   })
 
@@ -49,9 +45,7 @@ export default function AdminPage() {
       await axios.post(`${API_URL}/api/mentors`, formData)
       setFormData({
         name: '',
-        department: '',
-        graduation_year: '',
-        nfc_tag_id: '',
+        course: '',
         photo_url: ''
       })
       setShowForm(false)
@@ -150,53 +144,14 @@ export default function AdminPage() {
 
                 <div>
                   <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: '#374151', marginBottom: '6px' }}>
-                    所属部署
+                    コース
                   </label>
                   <input
                     type="text"
-                    name="department"
-                    value={formData.department}
+                    name="course"
+                    value={formData.course}
                     onChange={handleInputChange}
-                    style={{
-                      width: '100%',
-                      padding: '10px 12px',
-                      border: '1px solid #d1d5db',
-                      borderRadius: '6px',
-                      fontSize: '14px'
-                    }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: '#374151', marginBottom: '6px' }}>
-                    卒業年
-                  </label>
-                  <input
-                    type="text"
-                    name="graduation_year"
-                    value={formData.graduation_year}
-                    onChange={handleInputChange}
-                    placeholder="2024"
-                    style={{
-                      width: '100%',
-                      padding: '10px 12px',
-                      border: '1px solid #d1d5db',
-                      borderRadius: '6px',
-                      fontSize: '14px'
-                    }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: '#374151', marginBottom: '6px' }}>
-                    NFCタグID
-                  </label>
-                  <input
-                    type="text"
-                    name="nfc_tag_id"
-                    value={formData.nfc_tag_id}
-                    onChange={handleInputChange}
-                    placeholder="nfc_001"
+                    placeholder="例: Unityゲームプログラミングコース"
                     style={{
                       width: '100%',
                       padding: '10px 12px',
@@ -316,18 +271,10 @@ export default function AdminPage() {
                       {mentor.name}
                     </h3>
                     <div style={{ fontSize: '14px', color: '#64748b' }}>
-                      {mentor.department && <span>{mentor.department}</span>}
-                      {mentor.graduation_year && (
-                        <span>
-                          {mentor.department && ' • '}
-                          {mentor.graduation_year}年卒業
-                        </span>
-                      )}
-                      {mentor.nfc_tag_id && (
-                        <span style={{ marginLeft: '12px', fontSize: '12px', color: '#8b5cf6' }}>
-                          NFC: {mentor.nfc_tag_id}
-                        </span>
-                      )}
+                      {mentor.course && <span>{mentor.course}</span>}
+                      <span style={{ marginLeft: '12px', fontSize: '12px', color: '#059669' }}>
+                        2026年卒業予定
+                      </span>
                     </div>
                   </div>
                 </div>

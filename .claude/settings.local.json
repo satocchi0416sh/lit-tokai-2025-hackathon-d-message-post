@@ -11,7 +11,13 @@
       "Bash(docker-compose exec frontend npm run:*)",
       "Bash(git add:*)",
       "Bash(git commit:*)",
-      "Read(//Users/satoyoshi/WebApps/**)"
+      "Read(//Users/satoyoshi/WebApps/**)",
+      "mcp__serena__search_for_pattern",
+      "Bash(docker-compose exec backend npm run:*)",
+      "mcp__serena__think_about_whether_you_are_done",
+      "Bash(docker-compose logs:*)",
+      "mcp__serena__read_memory",
+      "Bash(npm run lint)"
     ],
     "deny": [],
     "ask": []

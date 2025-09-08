@@ -27,10 +27,13 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    volumes:
-      - ./backend:/app
-      - /app/node_modules
-    command: sh -c "npm start"
+    develop:
+      watch:
+        - action: sync
+          path: ./backend/src
+          target: /app/src
+        - action: rebuild
+          path: ./backend/package.json
 
   frontend:
     build:
@@ -42,6 +45,21 @@ services:
       NEXT_PUBLIC_API_URL: http://localhost:3001
     depends_on:
       - backend
+    develop:
+      watch:
+        - action: sync
+          path: ./frontend/src
+          target: /app/src
+        - action: sync
+          path: ./frontend/pages
+          target: /app/pages
+        - action: sync
+          path: ./frontend/components
+          target: /app/components
+        - action: rebuild
+          path: ./frontend/package.json
+        - action: rebuild
+          path: ./frontend/next.config.js
 
 volumes:
   postgres_data:

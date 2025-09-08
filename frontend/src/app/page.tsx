@@ -8,8 +8,7 @@ interface Mentor {
   id: number
   name: string
   photo_url?: string
-  department?: string
-  graduation_year?: string
+  course?: string
   created_at: string
 }
 
@@ -204,10 +203,8 @@ export default function Home() {
                       </h3>
                       
                       <div style={{ fontSize: '14px', color: '#64748b' }}>
-                        {mentor.department && <div>{mentor.department}</div>}
-                        {mentor.graduation_year && (
-                          <div>{mentor.graduation_year}年卒業</div>
-                        )}
+                        {mentor.course && <div>{mentor.course}</div>}
+                        <div style={{ color: '#059669', fontSize: '12px', marginTop: '2px' }}>2026年卒業予定</div>
                       </div>
                     </div>
                   </div>

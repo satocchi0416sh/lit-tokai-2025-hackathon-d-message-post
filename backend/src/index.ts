@@ -69,13 +69,11 @@ app.get('/api/mentors', async (req, res) => {
 
 app.post('/api/mentors', async (req, res) => {
   try {
-    const { name, photo_url, nfc_tag_id, department, graduation_year } = req.body;
+    const { name, photo_url, course } = req.body;
     const newMentor = await db.insert(mentors).values({ 
       name, 
       photo_url, 
-      nfc_tag_id, 
-      department, 
-      graduation_year 
+      course
     }).returning();
     res.status(201).json(newMentor[0]);
   } catch (error) {
@@ -132,23 +130,6 @@ app.post('/api/messages', upload.single('audio'), async (req: any, res) => {
   }
 });
 
-// NFCタグIDでメンター検索
-app.get('/api/mentors/nfc/:tag_id', async (req, res) => {
-  try {
-    const tagId = req.params.tag_id;
-    const mentor = await db.select()
-      .from(mentors)
-      .where(eq(mentors.nfc_tag_id, tagId));
-    
-    if (mentor.length === 0) {
-      return res.status(404).json({ error: 'Mentor not found' });
-    }
-    
-    res.json(mentor[0]);
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to find mentor' });
-  }
-});
 
 app.listen(PORT, () => {
   console.log(`Server is running on http://localhost:${PORT}`);
