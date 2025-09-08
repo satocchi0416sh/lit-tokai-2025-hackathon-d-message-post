@@ -2,6 +2,7 @@
 #include "SD.h"
 #include "SPI.h"
 #include "driver/i2s.h"
+#include <UUID.h>
 
 // ============== I2S & SD Card Pins ==============
 // I2S
@@ -19,7 +20,7 @@
 #define BUTTON_PIN 14 // GPIO pin for the button
 
 // ============== Recording Settings ============== 
-const char* FILE_PATH = "/recording.wav";
+UUID uuid;
 
 // I2S Configuration
 #define I2S_PORT I2S_NUM_0
@@ -39,6 +40,7 @@ uint32_t total_bytes_recorded = 0;
 // Function Prototypes
 void writeWavHeader(File file, int sampleRate, int bitsPerSample, int channels);
 void updateWavHeader(File file, uint32_t totalDataSize);
+void listDir(fs::FS &fs, const char *dirname, uint8_t levels);
 
 void init_i2s() {
   Serial.println("Configuring I2S...");
@@ -113,7 +115,11 @@ void loop() {
     Serial.println("Starting recording...");
     
     // Open file for writing
-    recording_file = SD.open(FILE_PATH, FILE_WRITE);
+    uuid.generate();
+    char* filePath = "/";
+    strcat(filePath, uuid.toCharArray());
+    strcat(filePath, ".wav");
+    recording_file = SD.open(filePath, FILE_WRITE);
     if (!recording_file) {
       Serial.println("Failed to open file for writing.");
       is_recording = false; // Abort
@@ -149,6 +155,7 @@ void loop() {
     
     recording_file.close();
     Serial.println("File closed. Recording saved.");
+    listDir(SD, "/", 0);
   }
 }
 
@@ -185,4 +192,35 @@ void updateWavHeader(File file, uint32_t totalDataSize) {
   // Seek to the Subchunk2Size field (offset 40) and write the data size
   file.seek(40);
   file.write((byte*)&totalDataSize, 4);
+}
+
+void listDir(fs::FS &fs, const char *dirname, uint8_t levels) {
+  Serial.printf("Listing directory: %s\n", dirname);
+
+  File root = fs.open(dirname);
+  if (!root) {
+    Serial.println("Failed to open directory");
+    return;
+  }
+  if (!root.isDirectory()) {
+    Serial.println("Not a directory");
+    return;
+  }
+
+  File file = root.openNextFile();
+  while (file) {
+    if (file.isDirectory()) {
+      Serial.print("  DIR : ");
+      Serial.println(file.name());
+      if (levels) {
+        listDir(fs, file.path(), levels - 1);
+      }
+    } else {
+      Serial.print("  FILE: ");
+      Serial.print(file.name());
+      Serial.print("  SIZE: ");
+      Serial.println(file.size());
+    }
+    file = root.openNextFile();
+  }
 }
