@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__serena__replace_symbol_body",
+      "mcp__serena__get_symbols_overview",
+      "mcp__serena__find_symbol",
+      "Bash(docker exec:*)",
+      "Bash(docker-compose restart:*)",
+      "Bash(curl:*)",
+      "Bash(npm run build:*)",
+      "Bash(docker-compose exec frontend npm run:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Read(//Users/satoyoshi/WebApps/**)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}
