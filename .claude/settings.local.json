@@ -17,7 +17,17 @@
       "mcp__serena__think_about_whether_you_are_done",
       "Bash(docker-compose logs:*)",
       "mcp__serena__read_memory",
-      "Bash(npm run lint)"
+      "Bash(npm run lint)",
+      "WebSearch",
+      "WebFetch(domain:docs.docker.com)",
+      "Bash(docker-compose build:*)",
+      "Bash(docker run:*)",
+      "Bash(docker-compose down:*)",
+      "Bash(docker system prune:*)",
+      "Bash(docker-compose up:*)",
+      "Bash(docker-compose exec backend ls:*)",
+      "Bash(docker-compose exec:*)",
+      "mcp__serena__insert_after_symbol"
     ],
     "deny": [],
     "ask": []

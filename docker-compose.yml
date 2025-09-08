@@ -24,9 +24,15 @@ services:
     environment:
       DATABASE_URL: postgresql://postgres:postgres@db:5432/myapp
       PORT: 3001
+      NODE_ENV: development
     depends_on:
       db:
         condition: service_healthy
+    volumes:
+      - ./backend/src:/app/src
+      - ./backend/package.json:/app/package.json
+      - /app/node_modules
+    command: npm run dev
     develop:
       watch:
         - action: sync
@@ -39,27 +45,28 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      target: builder  # 開発用にbuilder段階を使用
     ports:
       - "3000:3000"
     environment:
       NEXT_PUBLIC_API_URL: http://localhost:3001
+      NODE_ENV: development
     depends_on:
       - backend
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/public:/app/public
+      - ./frontend/package.json:/app/package.json
+      - /app/node_modules
+      - /app/.next
+    command: npm run dev
     develop:
       watch:
         - action: sync
           path: ./frontend/src
           target: /app/src
-        - action: sync
-          path: ./frontend/pages
-          target: /app/pages
-        - action: sync
-          path: ./frontend/components
-          target: /app/components
         - action: rebuild
           path: ./frontend/package.json
-        - action: rebuild
-          path: ./frontend/next.config.js
 
 volumes:
   postgres_data:

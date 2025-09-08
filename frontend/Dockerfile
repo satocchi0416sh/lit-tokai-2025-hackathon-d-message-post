@@ -4,6 +4,10 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
+
+# 開発モード用にパスを設定
+ENV PATH="/app/node_modules/.bin:${PATH}"
+
 RUN npm run build
 
 FROM node:20-alpine AS runner

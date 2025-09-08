@@ -1,0 +1,33 @@
+import { useMessages } from '@/hooks/useMessages'
+import MessageList from './MessageList'
+
+export default function MessageManagement() {
+  const { messages, loading, deleteMessage } = useMessages()
+
+  return (
+    <div style={{
+      backgroundColor: 'white',
+      borderRadius: '12px',
+      overflow: 'hidden',
+      boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)',
+      border: '1px solid #e2e8f0'
+    }}>
+      <div style={{ padding: '24px', borderBottom: '1px solid #e2e8f0' }}>
+        <h2 style={{ 
+          fontSize: '20px', 
+          fontWeight: '600',
+          color: '#1e293b',
+          margin: 0
+        }}>
+          メッセージ一覧 ({messages.length}件)
+        </h2>
+      </div>
+
+      <MessageList
+        messages={messages}
+        isLoading={loading}
+        onDelete={deleteMessage}
+      />
+    </div>
+  )
+}
