@@ -116,9 +116,11 @@ void loop() {
     
     // Open file for writing
     uuid.generate();
-    char* filePath = "/";
+    char filePath[50]; // Allocate a buffer for the file path
+    strcpy(filePath, "/");
     strcat(filePath, uuid.toCharArray());
     strcat(filePath, ".wav");
+    Serial.printf("Creating file: %s\n", filePath); // Add log to check the generated path
     recording_file = SD.open(filePath, FILE_WRITE);
     if (!recording_file) {
       Serial.println("Failed to open file for writing.");
