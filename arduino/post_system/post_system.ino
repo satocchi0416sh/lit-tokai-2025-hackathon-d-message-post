@@ -3,23 +3,24 @@
 #include "SPI.h"
 #include "driver/i2s.h"
 #include <UUID.h>
+#include <WiFi.h>
 
 // ============== I2S & SD Card Pins ==============
 // I2S
-#define I2S_WS_PIN   26 // LRCL, WS
-#define I2S_SCK_PIN  25 // BCLK, SCK
-#define I2S_SD_PIN   27 // DOUT, SD
+#define I2S_WS_PIN 26   // LRCL, WS
+#define I2S_SCK_PIN 25  // BCLK, SCK
+#define I2S_SD_PIN 27   // DOUT, SD
 
 // SD Card (default VSPI)
-#define SD_CS_PIN    5
+#define SD_CS_PIN 5
 #define SPI_MOSI_PIN 23
 #define SPI_MISO_PIN 19
-#define SPI_SCK_PIN  18
+#define SPI_SCK_PIN 18
 
-// ============== Button Pin ============== 
-#define BUTTON_PIN 14 // GPIO pin for the button
+// ============== Button Pin ==============
+#define BUTTON_PIN 14  // GPIO pin for the button
 
-// ============== Recording Settings ============== 
+// ============== Recording Settings ==============
 UUID uuid;
 
 // I2S Configuration
@@ -27,7 +28,7 @@ UUID uuid;
 #define I2S_SAMPLE_RATE 16000
 #define I2S_BITS_PER_SAMPLE I2S_BITS_PER_SAMPLE_32BIT
 #define I2S_CHANNEL_FORMAT I2S_CHANNEL_FMT_ONLY_LEFT
-#define I2S_READ_BUFFER_SIZE 2048 // 2KB buffer
+#define I2S_READ_BUFFER_SIZE 2048  // 2KB buffer
 
 // WAV File Header
 const int WAV_HEADER_SIZE = 44;
@@ -37,6 +38,10 @@ File recording_file;
 bool is_recording = false;
 uint32_t total_bytes_recorded = 0;
 
+// サーバーを指定
+const char* server = "192.168.1.100";
+const int port = 3000; 
+
 // Function Prototypes
 void writeWavHeader(File file, int sampleRate, int bitsPerSample, int channels);
 void updateWavHeader(File file, uint32_t totalDataSize);
@@ -45,34 +50,36 @@ void listDir(fs::FS &fs, const char *dirname, uint8_t levels);
 void init_i2s() {
   Serial.println("Configuring I2S...");
   i2s_config_t i2s_config = {
-      .mode = (i2s_mode_t)(I2S_MODE_MASTER | I2S_MODE_RX),
-      .sample_rate = I2S_SAMPLE_RATE,
-      .bits_per_sample = I2S_BITS_PER_SAMPLE,
-      .channel_format = I2S_CHANNEL_FORMAT,
-      .communication_format = I2S_COMM_FORMAT_I2S,
-      .intr_alloc_flags = ESP_INTR_FLAG_LEVEL1,
-      .dma_buf_count = 8,
-      .dma_buf_len = 64,
-      .use_apll = false
+    .mode = (i2s_mode_t)(I2S_MODE_MASTER | I2S_MODE_RX),
+    .sample_rate = I2S_SAMPLE_RATE,
+    .bits_per_sample = I2S_BITS_PER_SAMPLE,
+    .channel_format = I2S_CHANNEL_FORMAT,
+    .communication_format = I2S_COMM_FORMAT_I2S,
+    .intr_alloc_flags = ESP_INTR_FLAG_LEVEL1,
+    .dma_buf_count = 8,
+    .dma_buf_len = 64,
+    .use_apll = false
   };
 
   esp_err_t err = i2s_driver_install(I2S_PORT, &i2s_config, 0, NULL);
   if (err != ESP_OK) {
     Serial.printf("Failed to install I2S driver: %d\n", err);
-    while (true);
+    while (true)
+      ;
   }
 
   i2s_pin_config_t pin_config = {
-      .bck_io_num = I2S_SCK_PIN,
-      .ws_io_num = I2S_WS_PIN,
-      .data_out_num = I2S_PIN_NO_CHANGE,
-      .data_in_num = I2S_SD_PIN
+    .bck_io_num = I2S_SCK_PIN,
+    .ws_io_num = I2S_WS_PIN,
+    .data_out_num = I2S_PIN_NO_CHANGE,
+    .data_in_num = I2S_SD_PIN
   };
 
   err = i2s_set_pin(I2S_PORT, &pin_config);
   if (err != ESP_OK) {
     Serial.printf("Failed to set I2S pins: %d\n", err);
-    while (true);
+    while (true)
+      ;
   }
   Serial.println("I2S driver installed.");
 }
@@ -82,24 +89,95 @@ void init_sd() {
   SPI.begin(SPI_SCK_PIN, SPI_MISO_PIN, SPI_MOSI_PIN, SD_CS_PIN);
   if (!SD.begin(SD_CS_PIN)) {
     Serial.println("Card Mount Failed. Check wiring or card format.");
-    while (true);
+    while (true)
+      ;
   }
   if (SD.cardType() == CARD_NONE) {
     Serial.println("No SD card attached");
-    while (true);
+    while (true)
+      ;
   }
   Serial.println("SD card initialized.");
 }
 
+String postMentorID(String mentorId) {
+  WiFiClient client;
+  if (!client.connect(server, port)) {
+    Serial.println("Connection failed!");
+    return "";
+  }
+  String json = "{\"id\":\"" + mentorId + "\"}";
+
+  client.printf("POST /init HTTP/1.1\r\n");
+  client.printf("Host: %s\r\n", server);
+  client.printf("Content-Type: application/json\r\n");
+  client.printf("Content-Length: %d\r\n", json.length());
+  client.print("\r\n");
+  client.print(json);
+
+  // レスポンスを受け取ってidを取得
+  while (client.connected()) {
+    String line = client.readStringUntil('\n');
+    if (line == "\r") break; // ヘッダ終了
+  }
+  String body = client.readString();
+  Serial.println("Response: " + body);
+
+  // TODO: bodyをパースしてidを取り出す必要あり
+
+  return body;
+}
+
+void postWavFile(String recordId, String filePath) {
+  File audioFile = SD.open(filePath, FILE_READ);
+
+  WiFiClient client;
+  if (!client.connect(server, port)) {
+    Serial.println("Connection failed!");
+    return;
+  }
+
+  client.printf("POST /upload/%s HTTP/1.1\r\n", recordId.c_str());
+  client.printf("Host: %s\r\n", server);
+  client.print("Content-Type: audio/wav\r\n");
+  client.print("Transfer-Encoding: chunked\r\n");
+  client.print("Connection: close\r\n");
+  client.print("\r\n");
+
+  // チャンク転送
+  const size_t bufSize = 1024;
+  uint8_t buf[bufSize];
+
+  while (audioFile.available()) {
+    size_t n = audioFile.read(buf, bufSize);
+    // チャンクサイズを16進数で送る
+    client.printf("%X\r\n", n);
+    client.write(buf, n);
+    client.print("\r\n");
+  }
+
+  // 終了チャンク
+  client.print("0\r\n\r\n");
+
+  audioFile.close();
+
+  // レスポンスを確認
+  while (client.connected()) {
+    String line = client.readStringUntil('\n');
+    Serial.println(line);
+  }
+}
+
 void setup() {
   Serial.begin(115200);
-  while (!Serial);
+  while (!Serial)
+    ;
 
   pinMode(BUTTON_PIN, INPUT);
 
   init_sd();
   init_i2s();
-  
+
   Serial.println("Setup complete. Press and hold the button to record.");
 }
 
@@ -111,23 +189,23 @@ void loop() {
   if (button_pressed && !is_recording) {
     is_recording = true;
     total_bytes_recorded = 0;
-    
+
     Serial.println("Starting recording...");
-    
+
     // Open file for writing
     uuid.generate();
-    char filePath[50]; // Allocate a buffer for the file path
+    char filePath[50];  // Allocate a buffer for the file path
     strcpy(filePath, "/");
     strcat(filePath, uuid.toCharArray());
     strcat(filePath, ".wav");
-    Serial.printf("Creating file: %s\n", filePath); // Add log to check the generated path
+    Serial.printf("Creating file: %s\n", filePath);  // Add log to check the generated path
     recording_file = SD.open(filePath, FILE_WRITE);
     if (!recording_file) {
       Serial.println("Failed to open file for writing.");
-      is_recording = false; // Abort
+      is_recording = false;  // Abort
       return;
     }
-    
+
     // Write a placeholder WAV header
     writeWavHeader(recording_file, I2S_SAMPLE_RATE, 32, 1);
   }
@@ -136,9 +214,9 @@ void loop() {
   if (button_pressed && is_recording) {
     uint8_t i2s_read_buf[I2S_READ_BUFFER_SIZE];
     size_t bytes_read = 0;
-    
+
     esp_err_t result = i2s_read(I2S_PORT, i2s_read_buf, I2S_READ_BUFFER_SIZE, &bytes_read, portMAX_DELAY);
-    
+
     if (result == ESP_OK && bytes_read > 0) {
       recording_file.write(i2s_read_buf, bytes_read);
       total_bytes_recorded += bytes_read;
@@ -154,7 +232,7 @@ void loop() {
 
     // Update the WAV header with the correct file sizes
     updateWavHeader(recording_file, total_bytes_recorded);
-    
+
     recording_file.close();
     Serial.println("File closed. Recording saved.");
     listDir(SD, "/", 0);
@@ -164,20 +242,45 @@ void loop() {
 // Writes a basic 44-byte WAV header to the file
 void writeWavHeader(File file, int sampleRate, int bitsPerSample, int channels) {
   byte header[WAV_HEADER_SIZE];
-  
-  header[0] = 'R'; header[1] = 'I'; header[2] = 'F'; header[3] = 'F';
+
+  header[0] = 'R';
+  header[1] = 'I';
+  header[2] = 'F';
+  header[3] = 'F';
   // [4-7] ChunkSize (will be updated later)
-  header[8] = 'W'; header[9] = 'A'; header[10] = 'V'; header[11] = 'E';
-  header[12] = 'f'; header[13] = 'm'; header[14] = 't'; header[15] = ' ';
-  header[16] = 16; header[17] = 0; header[18] = 0; header[19] = 0; // Subchunk1Size (16 for PCM)
-  header[20] = 1; header[21] = 0; // AudioFormat (1 for PCM)
-  header[22] = channels; header[23] = 0;
-  header[24] = (byte)(sampleRate & 0xff); header[25] = (byte)((sampleRate >> 8) & 0xff); header[26] = (byte)((sampleRate >> 16) & 0xff); header[27] = (byte)((sampleRate >> 24) & 0xff);
+  header[8] = 'W';
+  header[9] = 'A';
+  header[10] = 'V';
+  header[11] = 'E';
+  header[12] = 'f';
+  header[13] = 'm';
+  header[14] = 't';
+  header[15] = ' ';
+  header[16] = 16;
+  header[17] = 0;
+  header[18] = 0;
+  header[19] = 0;  // Subchunk1Size (16 for PCM)
+  header[20] = 1;
+  header[21] = 0;  // AudioFormat (1 for PCM)
+  header[22] = channels;
+  header[23] = 0;
+  header[24] = (byte)(sampleRate & 0xff);
+  header[25] = (byte)((sampleRate >> 8) & 0xff);
+  header[26] = (byte)((sampleRate >> 16) & 0xff);
+  header[27] = (byte)((sampleRate >> 24) & 0xff);
   long byteRate = sampleRate * channels * (bitsPerSample / 8);
-  header[28] = (byte)(byteRate & 0xff); header[29] = (byte)((byteRate >> 8) & 0xff); header[30] = (byte)((byteRate >> 16) & 0xff); header[31] = (byte)((byteRate >> 24) & 0xff);
-  header[32] = channels * (bitsPerSample / 8); header[33] = 0; // BlockAlign
-  header[34] = bitsPerSample; header[35] = 0;
-  header[36] = 'd'; header[37] = 'a'; header[38] = 't'; header[39] = 'a';
+  header[28] = (byte)(byteRate & 0xff);
+  header[29] = (byte)((byteRate >> 8) & 0xff);
+  header[30] = (byte)((byteRate >> 16) & 0xff);
+  header[31] = (byte)((byteRate >> 24) & 0xff);
+  header[32] = channels * (bitsPerSample / 8);
+  header[33] = 0;  // BlockAlign
+  header[34] = bitsPerSample;
+  header[35] = 0;
+  header[36] = 'd';
+  header[37] = 'a';
+  header[38] = 't';
+  header[39] = 'a';
   // [40-43] Subchunk2Size (will be updated later)
 
   file.write(header, WAV_HEADER_SIZE);
@@ -186,14 +289,14 @@ void writeWavHeader(File file, int sampleRate, int bitsPerSample, int channels) 
 // Updates the WAV header with the final file sizes
 void updateWavHeader(File file, uint32_t totalDataSize) {
   uint32_t fileSize = totalDataSize + WAV_HEADER_SIZE - 8;
-  
+
   // Seek to the ChunkSize field (offset 4) and write the file size
   file.seek(4);
-  file.write((byte*)&fileSize, 4);
-  
+  file.write((byte *)&fileSize, 4);
+
   // Seek to the Subchunk2Size field (offset 40) and write the data size
   file.seek(40);
-  file.write((byte*)&totalDataSize, 4);
+  file.write((byte *)&totalDataSize, 4);
 }
 
 void listDir(fs::FS &fs, const char *dirname, uint8_t levels) {
