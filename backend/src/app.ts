@@ -15,11 +15,18 @@ app.use(cors({
 }));
 
 // ESP32からの生WAVバイナリ受信用のraw bodyパーサー
-// /api/audio/esp32パスのみraw bodyを使用
-app.use('/api/audio/esp32', express.raw({
+// /api/audio/esp32/upload と /api/audio/esp32/stream/chunk パスでraw bodyを使用
+app.use('/api/audio/esp32/upload', express.raw({
   type: 'audio/wav',
-  limit: '50mb' // ESP32からの音声ファイルサイズ制限
+  limit: '50mb'
 }));
+app.use('/api/audio/esp32/stream/chunk', express.raw({
+  type: 'audio/wav',
+  limit: '10mb' // チャンクサイズ制限
+}));
+
+// その他のESP32ストリーミングエンドポイント用JSONパーサー
+app.use('/api/audio/esp32/stream', express.json());
 
 // その他のエンドポイント用のJSONパーサー
 app.use(express.json());

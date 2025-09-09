@@ -3,41 +3,37 @@ import { asyncHandler } from '../middleware/asyncHandler'
 import { ApiResponse } from '../types'
 import { AppError } from '../middleware/errorHandler'
 import { MessageService } from '../services/messageService'
+import { AudioStreamingService } from '../services/audioStreamingService'
 import * as path from 'path'
 import * as fs from 'fs'
 
 const messageService = new MessageService()
+const audioStreamingService = new AudioStreamingService()
 
 /**
- * POST /upload
+ * POST /api/audio/esp32/upload
  * ESP32からWAVファイルを直接バイナリとして受信
- * Content-Type: audio/wav
- * Body: WAVファイルの生バイナリ
  */
 export const uploadWavDirect = asyncHandler(
   async (req: Request, res: Response<ApiResponse<any>>) => {
-    // メンターIDはクエリパラメータまたはヘッダーから取得
     const mentorId = req.query.mentor_id || req.headers['x-mentor-id'] || '1'
 
     if (!mentorId) {
       throw new AppError('Mentor ID is required', 400)
     }
 
-    // リクエストボディが空でないことを確認
     if (!req.body || req.body.length === 0) {
       throw new AppError('No audio data received', 400)
     }
 
     try {
-      // WAVバイナリデータを取得
       const wavBuffer: Buffer = req.body
 
-      // WAVファイルのヘッダーを検証（オプション）
+      // WAVファイル検証
       if (wavBuffer.length < 44) {
         throw new AppError('Invalid WAV file: too small', 400)
       }
 
-      // WAVファイルのマジックナンバーをチェック
       const riffHeader = wavBuffer.subarray(0, 4).toString('ascii')
       const waveFormat = wavBuffer.subarray(8, 12).toString('ascii')
 
@@ -45,50 +41,55 @@ export const uploadWavDirect = asyncHandler(
         throw new AppError('Invalid WAV file format', 400)
       }
 
-      // ファイル名を生成
+      // ファイル保存
       const timestamp = Date.now()
       const filename = `esp32_audio_${mentorId}_${timestamp}.wav`
       const uploadsDir = path.join(__dirname, '../../uploads')
 
-      // uploadsディレクトリが存在することを確認
       if (!fs.existsSync(uploadsDir)) {
         fs.mkdirSync(uploadsDir, { recursive: true })
       }
 
       const filePath = path.join(uploadsDir, filename)
-
-      // ファイルを保存
       fs.writeFileSync(filePath, wavBuffer)
 
       console.log(`ESP32 audio saved: ${filename} (${wavBuffer.length} bytes)`)
 
-      // データベースにメッセージを記録
-      const result = await messageService.startStreamingMessage(parseInt(mentorId as string))
+      // DB記録（データベース接続可能な場合）
+      try {
+        const result = await messageService.startStreamingMessage(parseInt(mentorId as string))
+        const duration = Math.max(1, Math.round((wavBuffer.length - 44) / 88200))
 
-      // WAVファイルの duration を計算（簡易版）
-      // WAV: 44.1kHz, 16bit, mono = 88,200 bytes/sec
-      const duration = Math.max(1, Math.round((wavBuffer.length - 44) / 88200))
+        const message = await messageService.finalizeStreamingMessage(
+          result.messageId,
+          `/uploads/${filename}`,
+          filename,
+          wavBuffer.length,
+          duration
+        )
 
-      // ストリーミングメッセージを完了状態に更新
-      const message = await messageService.finalizeStreamingMessage(
-        result.messageId,
-        `/uploads/${filename}`,
-        filename,
-        wavBuffer.length,
-        duration
-      )
-
-      // レスポンスを返す
-      res.status(200).json({
-        success: true,
-        data: {
-          messageId: message.id,
-          filename: filename,
-          fileSize: wavBuffer.length,
-          duration: duration,
-          message: 'Upload complete'
-        }
-      })
+        res.status(200).json({
+          success: true,
+          data: {
+            messageId: message.id,
+            filename: filename,
+            fileSize: wavBuffer.length,
+            duration: duration,
+            message: 'Upload complete'
+          }
+        })
+      } catch (dbError) {
+        // DB接続エラーの場合はファイル保存のみ成功として返す
+        console.warn('Database unavailable, file saved locally:', dbError)
+        res.status(200).json({
+          success: true,
+          data: {
+            filename: filename,
+            fileSize: wavBuffer.length,
+            message: 'Upload complete (file only)'
+          }
+        })
+      }
 
     } catch (error) {
       console.error('Error handling ESP32 upload:', error)
@@ -101,36 +102,179 @@ export const uploadWavDirect = asyncHandler(
 )
 
 /**
- * POST /upload/stream
- * ESP32からのストリーミングアップロード（チャンク送信対応）
+ * POST /api/audio/esp32/stream/start
+ * ESP32ストリーミング開始
  */
-export const uploadWavStream = asyncHandler(
+export const startEsp32Stream = asyncHandler(
   async (req: Request, res: Response<ApiResponse<any>>) => {
     const mentorId = req.query.mentor_id || req.headers['x-mentor-id']
-    const sessionId = req.headers['x-session-id'] as string
-    const isLastChunk = req.headers['x-last-chunk'] === 'true'
 
     if (!mentorId) {
       throw new AppError('Mentor ID is required', 400)
     }
 
+    try {
+      const sessionId = audioStreamingService.startStream(parseInt(mentorId as string))
+
+      res.json({
+        success: true,
+        data: {
+          sessionId: sessionId,
+          mentorId: parseInt(mentorId as string),
+          message: 'ESP32 streaming session started'
+        }
+      })
+    } catch (error) {
+      console.error('Error starting ESP32 stream:', error)
+      throw new AppError('Failed to start streaming session', 500, error)
+    }
+  }
+)
+
+/**
+ * POST /api/audio/esp32/stream/chunk/:sessionId
+ * ESP32ストリーミングチャンク受信
+ */
+export const uploadEsp32StreamChunk = asyncHandler(
+  async (req: Request, res: Response<ApiResponse<any>>) => {
+    const { sessionId } = req.params
+    const isLastChunk = req.headers['x-last-chunk'] === 'true'
+
     if (!sessionId) {
-      throw new AppError('Session ID is required for streaming', 400)
+      throw new AppError('Session ID is required', 400)
     }
 
-    // チャンクデータを処理
-    const chunkBuffer: Buffer = req.body
+    if (!req.body || req.body.length === 0) {
+      throw new AppError('No chunk data received', 400)
+    }
 
-    // TODO: チャンクを一時ファイルまたはメモリに蓄積
-    // TODO: isLastChunkがtrueの場合、全チャンクを結合してファイル化
+    try {
+      const chunkBuffer: Buffer = req.body
 
-    res.status(200).json({
+      audioStreamingService.addChunk(sessionId, chunkBuffer)
+
+      res.json({
+        success: true,
+        data: {
+          sessionId: sessionId,
+          chunkSize: chunkBuffer.length,
+          isLastChunk: isLastChunk,
+          message: isLastChunk ? 'Last chunk received' : 'Chunk received'
+        }
+      })
+    } catch (error) {
+      console.error('Error processing ESP32 chunk:', error)
+      if (error instanceof AppError) {
+        throw error
+      }
+      throw new AppError('Failed to process chunk', 500, error)
+    }
+  }
+)
+
+/**
+ * POST /api/audio/esp32/stream/finalize/:sessionId
+ * ESP32ストリーミング完了
+ */
+export const finalizeEsp32Stream = asyncHandler(
+  async (req: Request, res: Response<ApiResponse<any>>) => {
+    const { sessionId } = req.params
+
+    if (!sessionId) {
+      throw new AppError('Session ID is required', 400)
+    }
+
+    try {
+      const fileInfo = await audioStreamingService.finalizeStream(sessionId)
+
+      // DB記録（可能な場合）
+      try {
+        const streamInfo = audioStreamingService.getStreamInfo(sessionId)
+        if (streamInfo) {
+          const result = await messageService.startStreamingMessage(streamInfo.mentorId)
+          await messageService.finalizeStreamingMessage(
+            result.messageId,
+            fileInfo.filePath,
+            fileInfo.filename,
+            fileInfo.fileSize,
+            fileInfo.duration
+          )
+        }
+      } catch (dbError) {
+        console.warn('Database unavailable, file saved locally:', dbError)
+      }
+
+      res.json({
+        success: true,
+        data: {
+          sessionId: sessionId,
+          fileInfo: fileInfo,
+          message: 'ESP32 streaming finalized'
+        }
+      })
+    } catch (error) {
+      console.error('Error finalizing ESP32 stream:', error)
+      if (error instanceof AppError) {
+        throw error
+      }
+      throw new AppError('Failed to finalize stream', 500, error)
+    }
+  }
+)
+
+/**
+ * DELETE /api/audio/esp32/stream/cancel/:sessionId
+ * ESP32ストリーミングキャンセル
+ */
+export const cancelEsp32Stream = asyncHandler(
+  async (req: Request, res: Response<ApiResponse<any>>) => {
+    const { sessionId } = req.params
+
+    if (!sessionId) {
+      throw new AppError('Session ID is required', 400)
+    }
+
+    try {
+      audioStreamingService.cancelStream(sessionId)
+
+      res.json({
+        success: true,
+        data: {
+          sessionId: sessionId,
+          message: 'ESP32 streaming cancelled'
+        }
+      })
+    } catch (error) {
+      console.error('Error cancelling ESP32 stream:', error)
+      throw new AppError('Failed to cancel stream', 500, error)
+    }
+  }
+)
+
+/**
+ * GET /api/audio/esp32/stream/status/:sessionId
+ * ESP32ストリーミング状態確認
+ */
+export const getEsp32StreamStatus = asyncHandler(
+  async (req: Request, res: Response<ApiResponse<any>>) => {
+    const { sessionId } = req.params
+
+    const streamInfo = audioStreamingService.getStreamInfo(sessionId)
+
+    if (!streamInfo) {
+      throw new AppError('Stream not found', 404)
+    }
+
+    res.json({
       success: true,
       data: {
         sessionId: sessionId,
-        chunkSize: chunkBuffer.length,
-        isLastChunk: isLastChunk,
-        message: isLastChunk ? 'Upload complete' : 'Chunk received'
+        mentorId: streamInfo.mentorId,
+        startTime: streamInfo.metadata.startTime,
+        lastActivity: streamInfo.metadata.lastActivity,
+        totalSize: streamInfo.metadata.totalSize,
+        chunkCount: streamInfo.metadata.chunkCount,
+        status: 'active'
       }
     })
   }
