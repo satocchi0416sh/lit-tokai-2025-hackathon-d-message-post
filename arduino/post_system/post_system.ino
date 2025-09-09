@@ -24,6 +24,7 @@
 #define NFC_SDA_PIN 15
 #define NFC_RESET_PIN 16
 MFRC522 mfrc522(NFC_SDA_PIN, NFC_RESET_PIN);
+String tagId[8];
 
 #define BUTTON_PIN 14
 
@@ -46,8 +47,10 @@ bool is_recording = false;
 uint32_t total_bytes_recorded = 0;
 
 // サーバーを指定
-const char *server = "192.168.1.100";
-const int port = 3000;
+const char* ssid = "UdudhLAN";
+const char* pass = "h76wzzre";
+const char* server = "localhost";
+const int port = 3001;
 
 // Function Prototypes
 void writeWavHeader(File file, int sampleRate, int bitsPerSample, int channels);
@@ -114,6 +117,16 @@ void init_nfc() {
   mfrc522.PCD_DumpVersionToSerial();
 
   Serial.println("NFC reader initialized.");
+}
+
+void init_wifi() {
+  Serial.print("Connecting to ");
+  WiFi.begin(ssid, pass);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+  Serial.println("WiFi connected");
 }
 
 String postMentorID(String mentorId) {
@@ -194,7 +207,10 @@ void setup() {
 
   init_i2s();
   init_nfc();
-  init_sd();
+  //init_sd();
+
+  // センサーの後じゃないと、電力の問題で初期化が完了しない
+  // init_wifi();
 
   Serial.println("Setup complete. Press and hold the button to record.");
 }
@@ -260,13 +276,12 @@ void loop() {
     if (!mfrc522.PICC_IsNewCardPresent()) return;
     if (!mfrc522.PICC_ReadCardSerial()) return;
 
-    // UID表示
-    Serial.print("Card UID: ");
     for (byte i = 0; i < mfrc522.uid.size; i++) {
-      Serial.print(mfrc522.uid.uidByte[i] < 0x10 ? " 0" : " ");
-      Serial.print(mfrc522.uid.uidByte[i], HEX);
+      	tagId[i] =  String(mfrc522.uid.uidByte[i], HEX);
+      	if(tagId[i].length() == 1){
+        	tagId[i] = "0" + tagId[i];
+      	}
     }
-    Serial.println();
   }
 }
 
