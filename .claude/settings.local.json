@@ -34,7 +34,9 @@
       "Bash(npx drizzle-kit generate:pg:*)",
       "Bash(ffmpeg:*)",
       "mcp__serena__write_memory",
-      "Bash(npx tsc:*)"
+      "Bash(npx tsc:*)",
+      "Bash(chmod:*)",
+      "Bash(./test-esp32-streaming.sh:*)"
     ],
     "deny": [],
     "ask": []
