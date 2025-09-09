@@ -1,93 +1,88 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import axios from 'axios'
-
-interface Post {
-  id: number
-  title: string
-  content: string
-  createdAt: string
-}
+import Link from 'next/link'
+import LoadingSpinner from '@/components/ui/LoadingSpinner'
+import MentorCard from '@/components/MentorCard'
+import EmptyState from '@/components/EmptyState'
+import { useMentorsList } from '@/hooks/useMentorsList'
 
 export default function Home() {
-  const [posts, setPosts] = useState<Post[]>([])
-  const [title, setTitle] = useState('')
-  const [content, setContent] = useState('')
-  const [loading, setLoading] = useState(true)
+  const { mentors, messageCounts, loading } = useMentorsList()
 
-  const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'
-
-  useEffect(() => {
-    fetchPosts()
-  }, [])
-
-  const fetchPosts = async () => {
-    try {
-      const response = await axios.get(`${API_URL}/api/posts`)
-      setPosts(response.data)
-    } catch (error) {
-      console.error('Error fetching posts:', error)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!title || !content) return
-
-    try {
-      await axios.post(`${API_URL}/api/posts`, { title, content })
-      setTitle('')
-      setContent('')
-      fetchPosts()
-    } catch (error) {
-      console.error('Error creating post:', error)
-    }
+  if (loading) {
+    return <LoadingSpinner message="メンター情報を読み込み中..." />
   }
 
   return (
-    <div style={{ maxWidth: '800px', margin: '0 auto', padding: '20px' }}>
-      <h1>シンプルな掲示板</h1>
-      
-      <form onSubmit={handleSubmit} style={{ marginBottom: '30px', padding: '20px', border: '1px solid #ddd', borderRadius: '5px' }}>
-        <div style={{ marginBottom: '15px' }}>
-          <input
-            type="text"
-            placeholder="タイトル"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            style={{ width: '100%', padding: '8px', fontSize: '16px' }}
-          />
-        </div>
-        <div style={{ marginBottom: '15px' }}>
-          <textarea
-            placeholder="内容"
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            style={{ width: '100%', padding: '8px', fontSize: '16px', minHeight: '100px' }}
-          />
-        </div>
-        <button type="submit" style={{ padding: '10px 20px', fontSize: '16px', backgroundColor: '#0070f3', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer' }}>
-          投稿する
-        </button>
-      </form>
+    <div style={{ 
+      minHeight: '100vh', 
+      backgroundColor: '#f8fafc',
+      padding: '40px 20px'
+    }}>
+      <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
+        <header style={{ textAlign: 'center', marginBottom: '60px' }}>
+          <h1 style={{ 
+            color: '#1e293b', 
+            fontSize: '42px', 
+            fontWeight: '700',
+            marginBottom: '16px',
+            letterSpacing: '-0.02em'
+          }}>
+            卒業メンターへのメッセージ
+          </h1>
+          <p style={{ 
+            color: '#64748b', 
+            fontSize: '18px',
+            maxWidth: '600px',
+            margin: '0 auto 40px',
+            lineHeight: '1.6'
+          }}>
+            お世話になった卒業予定のメンターに届いたメッセージを聞いてみましょう
+          </p>
+          
+          <Link 
+            href="/admin" 
+            style={{ 
+              display: 'inline-block',
+              color: '#6366f1', 
+              fontSize: '14px',
+              textDecoration: 'none',
+              padding: '8px 16px',
+              border: '1px solid #e0e7ff',
+              borderRadius: '6px',
+              backgroundColor: '#f8fafc',
+              transition: 'all 0.2s'
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.backgroundColor = '#e0e7ff'
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.backgroundColor = '#f8fafc'
+            }}
+          >
+            管理画面へ →
+          </Link>
+        </header>
 
-      <div>
-        <h2>投稿一覧</h2>
-        {loading ? (
-          <p>読み込み中...</p>
-        ) : posts.length === 0 ? (
-          <p>投稿はまだありません</p>
+        {mentors.length === 0 ? (
+          <EmptyState
+            title="まだメンターが登録されていません"
+            description="管理画面から卒業メンターを登録してください"
+          />
         ) : (
-          posts.map((post) => (
-            <div key={post.id} style={{ marginBottom: '20px', padding: '15px', border: '1px solid #eee', borderRadius: '5px' }}>
-              <h3>{post.title}</h3>
-              <p>{post.content}</p>
-              <small>投稿日時: {new Date(post.createdAt).toLocaleString('ja-JP')}</small>
-            </div>
-          ))
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
+            gap: '24px'
+          }}>
+            {mentors.map((mentor) => (
+              <MentorCard
+                key={mentor.id}
+                mentor={mentor}
+                messageCount={messageCounts[mentor.id] || 0}
+              />
+            ))}
+          </div>
         )}
       </div>
     </div>

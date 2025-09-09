@@ -1,0 +1,198 @@
+import { useState, useEffect } from 'react'
+import { Message } from '@/types/common'
+
+interface AudioPlayerProps {
+  message: Message
+  apiUrl: string
+}
+
+export default function AudioPlayer({ message, apiUrl }: AudioPlayerProps) {
+  const [isPlaying, setIsPlaying] = useState(false)
+  const [currentTime, setCurrentTime] = useState(0)
+  const [duration, setDuration] = useState(0)
+  const [audio, setAudio] = useState<HTMLAudioElement | null>(null)
+  const [durationSource, setDurationSource] = useState<'metadata' | 'database' | 'none'>('none')
+
+  useEffect(() => {
+    const audioElement = new Audio(`${apiUrl}${message.audio_file_path}`)
+    setAudio(audioElement)
+
+    // Use database duration as fallback
+    const fallbackDuration = message.duration || 0
+
+    audioElement.addEventListener('loadedmetadata', () => {
+      const metadataDuration = audioElement.duration
+
+      if (metadataDuration && !isNaN(metadataDuration) && isFinite(metadataDuration)) {
+        // Use metadata duration if valid
+        setDuration(metadataDuration)
+        setDurationSource('metadata')
+      } else if (fallbackDuration > 0) {
+        // Use database duration as fallback
+        setDuration(fallbackDuration)
+        setDurationSource('database')
+        console.log(`Using database duration for ${message.original_filename}: ${fallbackDuration}s`)
+      } else {
+        // No valid duration available
+        setDuration(0)
+        setDurationSource('none')
+        console.warn(`No valid duration available for ${message.original_filename}`)
+      }
+    })
+
+    // Additional fallback: if loadedmetadata doesn't fire or gives invalid duration
+    audioElement.addEventListener('canplay', () => {
+      if (duration === 0 && fallbackDuration > 0) {
+        setDuration(fallbackDuration)
+        setDurationSource('database')
+      }
+    })
+
+    audioElement.addEventListener('timeupdate', () => {
+      setCurrentTime(audioElement.currentTime)
+
+      // Update duration if we get valid info during playback
+      const realDuration = audioElement.duration
+      if (durationSource !== 'metadata' && realDuration && !isNaN(realDuration) && isFinite(realDuration)) {
+        setDuration(realDuration)
+        setDurationSource('metadata')
+      }
+    })
+
+    audioElement.addEventListener('ended', () => {
+      setIsPlaying(false)
+      setCurrentTime(0)
+    })
+
+    // Set initial fallback duration if available
+    if (fallbackDuration > 0) {
+      setDuration(fallbackDuration)
+      setDurationSource('database')
+    }
+
+    return () => {
+      audioElement.pause()
+      audioElement.remove()
+    }
+  }, [message, apiUrl])
+
+  const togglePlay = () => {
+    if (!audio) return
+
+    if (isPlaying) {
+      audio.pause()
+    } else {
+      audio.play()
+    }
+    setIsPlaying(!isPlaying)
+  }
+
+  const formatTime = (time: number) => {
+    if (!time || isNaN(time) || !isFinite(time)) {
+      return '0:00'
+    }
+    const minutes = Math.floor(time / 60)
+    const seconds = Math.floor(time % 60)
+    return `${minutes}:${seconds.toString().padStart(2, '0')}`
+  }
+
+  const handleSeek = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!audio || duration === 0) return
+
+    const rect = e.currentTarget.getBoundingClientRect()
+    const clickX = e.clientX - rect.left
+    const newTime = (clickX / rect.width) * duration
+
+    audio.currentTime = newTime
+    setCurrentTime(newTime)
+  }
+
+  return (
+    <div style={{
+      backgroundColor: 'white',
+      borderRadius: '12px',
+      padding: '24px',
+      marginBottom: '16px',
+      border: '1px solid #e2e8f0',
+      boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)'
+    }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '16px' }}>
+        <button
+          onClick={togglePlay}
+          style={{
+            width: '48px',
+            height: '48px',
+            borderRadius: '12px',
+            border: 'none',
+            backgroundColor: '#3b82f6',
+            color: 'white',
+            fontSize: '18px',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            transition: 'all 0.2s'
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.backgroundColor = '#2563eb'
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.backgroundColor = '#3b82f6'
+          }}
+        >
+          {isPlaying ? '⏸️' : '▶️'}
+        </button>
+
+        <div style={{ flex: 1 }}>
+          <div style={{
+            backgroundColor: '#f1f5f9',
+            height: '8px',
+            borderRadius: '4px',
+            position: 'relative',
+            cursor: duration > 0 ? 'pointer' : 'default'
+          }}
+            onClick={handleSeek}
+          >
+            <div style={{
+              backgroundColor: '#3b82f6',
+              height: '100%',
+              borderRadius: '4px',
+              width: duration > 0 ? `${(currentTime / duration) * 100}%` : '0%',
+              transition: 'width 0.1s ease'
+            }} />
+          </div>
+
+          <div style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            fontSize: '12px',
+            color: '#64748b',
+            marginTop: '8px',
+            fontWeight: '500'
+          }}>
+            <span>{formatTime(currentTime)}</span>
+            <span>{formatTime(duration)}</span>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        {message.sender_info && (
+          <span style={{
+            fontSize: '14px',
+            color: '#374151',
+            fontWeight: '500'
+          }}>
+            from {message.sender_info}
+          </span>
+        )}
+        <span style={{
+          fontSize: '12px',
+          color: '#64748b'
+        }}>
+          {message.recorded_at && new Date(message.recorded_at).toLocaleString('ja-JP')}
+        </span>
+      </div>
+    </div>
+  )
+}
