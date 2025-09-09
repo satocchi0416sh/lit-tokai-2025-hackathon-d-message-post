@@ -374,6 +374,50 @@ export class AudioStreamingService {
   /**
    * ストリーミングを完了（ファイル作成 + DB更新）
    */
+  /**
+   * 音声フォーマットを自動検出
+   */
+  private detectAudioFormat(buffer: Buffer): { format: 'webm' | 'wav' | 'unknown', extension: string } {
+    if (buffer.length < 12) {
+      return { format: 'unknown', extension: 'bin' };
+    }
+
+    // WebM signature: 0x1A45DFA3 (EBML header)
+    if (buffer.readUInt32BE(0) === 0x1A45DFA3) {
+      return { format: 'webm', extension: 'webm' };
+    }
+
+    // WAV signature: "RIFF" at start and "WAVE" at offset 8
+    if (buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+        buffer.subarray(8, 12).toString('ascii') === 'WAVE') {
+      return { format: 'wav', extension: 'wav' };
+    }
+
+    // Default to WebM for backward compatibility
+    return { format: 'webm', extension: 'webm' };
+  }
+
+  /**
+   * フォーマット別duration推定
+   */
+  private estimateDurationByFormat(format: 'webm' | 'wav' | 'unknown', fileSize: number, timingDuration: number): number {
+    switch (format) {
+      case 'wav':
+        // WAV: 44.1kHz, 16bit, mono = 88,200 bytes/sec (header 44 bytes excluded)
+        const wavDuration = Math.round((fileSize - 44) / 88200);
+        return Math.max(wavDuration, timingDuration);
+        
+      case 'webm':
+        // WebM Opus の平均ビットレート（約32kbps）から推定
+        const webmDuration = Math.round((fileSize * 8) / 32000);
+        return Math.max(webmDuration, timingDuration);
+        
+      default:
+        // 不明な形式の場合はタイミングベースの推定を使用
+        return timingDuration;
+    }
+  }
+
   async finalizeStream(sessionId: string): Promise<{
     filePath: string;
     filename: string;
@@ -389,7 +433,14 @@ export class AudioStreamingService {
       // 1. チャンクを結合してファイル作成
       const totalBuffer = Buffer.concat(stream.chunks);
       const timestamp = Date.now();
-      const filename = `streaming_audio_${stream.mentorId}_${timestamp}.webm`;
+      
+      // 2. 音声フォーマットを自動検出
+      const { format, extension } = this.detectAudioFormat(totalBuffer);
+      console.log(`Detected audio format: ${format} (${totalBuffer.length} bytes)`);
+      
+      // 3. フォーマットに応じたファイル名生成
+      const filename = `streaming_audio_${stream.mentorId}_${timestamp}.${extension}`;
+      const originalFilename = `streaming_recording_${timestamp}.${extension}`;
       const uploadsDir = path.join(__dirname, '../../uploads');
       
       // Ensure uploads directory exists
@@ -398,26 +449,32 @@ export class AudioStreamingService {
       const filePath = path.join(uploadsDir, filename);
       await fs.promises.writeFile(filePath, totalBuffer);
 
-      // 2. Calculate duration based on timing information
-      const actualDuration = Math.ceil((stream.metadata.lastActivity - stream.metadata.startTime) / 1000);
+      // 4. タイミングベースの実際の録音時間を計算
+      const timingDuration = Math.ceil((stream.metadata.lastActivity - stream.metadata.startTime) / 1000);
+      
+      // 5. フォーマット別のduration推定（より正確な値を使用）
+      const estimatedDuration = this.estimateDurationByFormat(format, totalBuffer.length, timingDuration);
+      const finalDuration = Math.max(timingDuration, estimatedDuration);
 
-      // 3. DBを完了状態に更新
+      // 6. DBを完了状態に更新
       await this.messageService.finalizeStreamingMessage(
         stream.messageId,
         `/uploads/${filename}`,
-        `streaming_recording_${timestamp}.webm`,
+        originalFilename,
         totalBuffer.length,
-        actualDuration
+        finalDuration
       );
 
-      // 4. メモリから削除
+      // 7. メモリから削除
       this.activeStreams.delete(sessionId);
+
+      console.log(`Finalized ${format} stream: ${filename} (${totalBuffer.length} bytes, ${finalDuration}s)`);
 
       return {
         filePath: `/uploads/${filename}`,
         filename,
         fileSize: totalBuffer.length,
-        duration: actualDuration
+        duration: finalDuration
       };
     } catch (error) {
       // エラー時はDB状態を失敗に更新
@@ -465,9 +522,5 @@ export class AudioStreamingService {
   /**
    * 簡易的な音声時間推定（WebMの場合）
    */
-  private estimateDuration(fileSize: number): number {
-    // WebM Opus の平均ビットレート（約32kbps）から推定
-    const averageBitrate = 32000; // bps
-    return Math.round((fileSize * 8) / averageBitrate);
-  }
+  // Deprecated: Replaced by estimateDurationByFormat method
 }
