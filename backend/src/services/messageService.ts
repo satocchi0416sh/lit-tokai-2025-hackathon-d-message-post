@@ -401,24 +401,34 @@ export class AudioStreamingService {
    * フォーマット別duration推定
    */
   private estimateDurationByFormat(format: 'webm' | 'wav' | 'unknown', fileSize: number, timingDuration: number): number {
+    // タイミングベースの実測値を最優先（最も正確）
+    if (timingDuration > 0) {
+      console.log(`Using timing-based duration: ${timingDuration}s (most accurate)`);
+      return timingDuration;
+    }
+
+    // フォールバック: ファイルサイズベース推定（タイミングが取得できない場合のみ）
     switch (format) {
       case 'wav':
         // WAV: 44.1kHz, 16bit, mono = 88,200 bytes/sec (header 44 bytes excluded)
-        const wavDuration = Math.round((fileSize - 44) / 88200);
-        return Math.max(wavDuration, timingDuration);
+        const wavDuration = Math.max(1, Math.round((fileSize - 44) / 88200));
+        console.log(`Fallback to WAV file-size estimation: ${wavDuration}s`);
+        return wavDuration;
         
       case 'webm':
-        // WebM Opus の平均ビットレート（約32kbps）から推定
-        const webmDuration = Math.round((fileSize * 8) / 32000);
-        return Math.max(webmDuration, timingDuration);
+        // WebM: ストリーミング録音の実測値に基づく調整済みビットレート
+        // 32kbps → 160kbps (チャンクオーバーヘッドを考慮)
+        const webmDuration = Math.max(1, Math.round((fileSize * 8) / 160000));
+        console.log(`Fallback to WebM file-size estimation: ${webmDuration}s (adjusted for streaming overhead)`);
+        return webmDuration;
         
       default:
-        // 不明な形式の場合はタイミングベースの推定を使用
-        return timingDuration;
+        console.log(`Unknown format, using minimum duration: 1s`);
+        return 1;
     }
   }
 
-  async finalizeStream(sessionId: string): Promise<{
+  async finalizeStream(sessionId: string, clientRecordingDuration?: number): Promise<{
     filePath: string;
     filename: string;
     fileSize: number;
@@ -449,12 +459,18 @@ export class AudioStreamingService {
       const filePath = path.join(uploadsDir, filename);
       await fs.promises.writeFile(filePath, totalBuffer);
 
-      // 4. タイミングベースの実際の録音時間を計算
-      const timingDuration = Math.ceil((stream.metadata.lastActivity - stream.metadata.startTime) / 1000);
+      // 4. 最高精度のduration計算（優先順位順）
+      let finalDuration: number;
       
-      // 5. フォーマット別のduration推定（より正確な値を使用）
-      const estimatedDuration = this.estimateDurationByFormat(format, totalBuffer.length, timingDuration);
-      const finalDuration = Math.max(timingDuration, estimatedDuration);
+      if (clientRecordingDuration && clientRecordingDuration > 0) {
+        // 最優先: フロントエンドからの実測値（最も正確）
+        finalDuration = Math.round(clientRecordingDuration);
+        console.log(`Using client-provided duration: ${finalDuration}s (highest accuracy)`);
+      } else {
+        // サーバーサイドタイミング計算
+        const serverTimingDuration = Math.ceil((stream.metadata.lastActivity - stream.metadata.startTime) / 1000);
+        finalDuration = this.estimateDurationByFormat(format, totalBuffer.length, serverTimingDuration);
+      }
 
       // 6. DBを完了状態に更新
       await this.messageService.finalizeStreamingMessage(

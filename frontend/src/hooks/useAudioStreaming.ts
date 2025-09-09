@@ -27,6 +27,7 @@ export const useAudioStreaming = (options: AudioStreamingOptions) => {
   const abortControllerRef = useRef<AbortController | null>(null)
   const sessionIdRef = useRef<string | null>(null)
   const messageIdRef = useRef<number | null>(null)
+  const recordingStartTimeRef = useRef<number | null>(null)
 
   const startStreamSession = useCallback(async () => {
     try {
@@ -101,6 +102,11 @@ export const useAudioStreaming = (options: AudioStreamingOptions) => {
     }
 
     try {
+      // Calculate precise client recording duration
+      const clientRecordingDuration = recordingStartTimeRef.current 
+        ? (Date.now() - recordingStartTimeRef.current) / 1000
+        : undefined
+
       // 新しいRESTful API
       const response = await fetch(`${options.apiUrl}/api/audio/messages/${messageIdRef.current}/finalize`, {
         method: 'PATCH',
@@ -108,7 +114,8 @@ export const useAudioStreaming = (options: AudioStreamingOptions) => {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          sessionId: sessionIdRef.current
+          sessionId: sessionIdRef.current,
+          clientRecordingDuration
         })
       })
 
@@ -124,6 +131,7 @@ export const useAudioStreaming = (options: AudioStreamingOptions) => {
       // リセット
       sessionIdRef.current = null
       messageIdRef.current = null
+      recordingStartTimeRef.current = null
       
       return result
 
@@ -140,6 +148,9 @@ export const useAudioStreaming = (options: AudioStreamingOptions) => {
   const startRecording = useCallback(async () => {
     try {
       setState(prev => ({ ...prev, error: null, isRecording: true }))
+
+      // Record precise start time for client duration calculation
+      recordingStartTimeRef.current = Date.now()
 
       // Start streaming session
       await startStreamSession()
@@ -179,6 +190,7 @@ export const useAudioStreaming = (options: AudioStreamingOptions) => {
 
     } catch (error) {
       setState(prev => ({ ...prev, error: (error as Error).message, isRecording: false }))
+      recordingStartTimeRef.current = null
       options.onError?.(error as Error)
     }
   }, [options, startStreamSession, sendAudioChunk])
@@ -234,6 +246,7 @@ export const useAudioStreaming = (options: AudioStreamingOptions) => {
       audioChunksRef.current = []
       sessionIdRef.current = null
       messageIdRef.current = null
+      recordingStartTimeRef.current = null
       setState(prev => ({ ...prev, isRecording: false, isUploading: false, error: null }))
     }
   }, [state.isRecording, options.apiUrl])

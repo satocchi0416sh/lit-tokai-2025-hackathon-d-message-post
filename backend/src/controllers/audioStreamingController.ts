@@ -104,7 +104,7 @@ export const addStreamingChunk = asyncHandler(
 export const finalizeStreamingMessage = asyncHandler(
   async (req: Request, res: Response<ApiResponse<any>>) => {
     const { messageId } = req.params
-    const { sessionId } = req.body
+    const { sessionId, clientRecordingDuration } = req.body
 
     if (!messageId) {
       throw new AppError('Message ID is required', 400)
@@ -115,7 +115,7 @@ export const finalizeStreamingMessage = asyncHandler(
     }
 
     try {
-      const fileInfo = await audioStreamingService.finalizeStream(sessionId)
+      const fileInfo = await audioStreamingService.finalizeStream(sessionId, clientRecordingDuration)
 
       res.json({
         success: true,
