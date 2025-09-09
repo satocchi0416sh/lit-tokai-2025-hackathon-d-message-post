@@ -53,6 +53,30 @@ const char* pass = "h76wzzre";
 const char* server = "10.237.39.242";
 const int port = 3001;
 
+const char* root_ca= \
+"-----BEGIN CERTIFICATE-----\n" \
+"MIIDqDCCA06gAwIBAgIQPQ60g5KTtvYTkjvjRyUGfTAKBggqhkjOPQQDAjA7MQsw\n" \
+"CQYDVQQGEwJVUzEeMBwGA1UEChMVR29vZ2xlIFRydXN0IFNlcnZpY2VzMQwwCgYD\n" \
+"VQQDEwNXRTEwHhcNMjUwOTAxMTM1MDQ1WhcNMjUxMTMwMTQ0NzUzWjAXMRUwEwYD\n" \
+"VQQDEwxoYXJ1dGlyby5uZXQwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAQHodB0\n" \
+"958u9huUGYnhU9td4kYRnLtkDn4fnjm69cyEFcC4qEZY6nOZMfdTdXsMVRxHeqOO\n" \
+"Bw5s/6aUyKpOHx8zo4ICVjCCAlIwDgYDVR0PAQH/BAQDAgeAMBMGA1UdJQQMMAoG\n" \
+"CCsGAQUFBwMBMAwGA1UdEwEB/wQCMAAwHQYDVR0OBBYEFOgigDJlYTdTjTiAIVwS\n" \
+"FNkgY+j+MB8GA1UdIwQYMBaAFJB3kjVnxP+ozKnme9mAeXvMk/k4MF4GCCsGAQUF\n" \
+"BwEBBFIwUDAnBggrBgEFBQcwAYYbaHR0cDovL28ucGtpLmdvb2cvcy93ZTEvUFE0\n" \
+"MCUGCCsGAQUFBzAChhlodHRwOi8vaS5wa2kuZ29vZy93ZTEuY3J0MCcGA1UdEQQg\n" \
+"MB6CDGhhcnV0aXJvLm5ldIIOKi5oYXJ1dGlyby5uZXQwEwYDVR0gBAwwCjAIBgZn\n" \
+"gQwBAgEwNgYDVR0fBC8wLTAroCmgJ4YlaHR0cDovL2MucGtpLmdvb2cvd2UxL2ti\n" \
+"NnhXei1UY3RZLmNybDCCAQUGCisGAQQB1nkCBAIEgfYEgfMA8QB3AN3cyjSV1+EW\n" \
+"BeeVMvrHn/g9HFDf2wA6FBJ2Ciysu8gqAAABmQXCVnUAAAQDAEgwRgIhAJyPlWV7\n" \
+"W7JP8Md/+X2wj6npElfKz1XMzuMzw5w8oH0QAiEA0xTJysO5jA1F3PofeM3X133P\n" \
+"NUBgAIwYnbofz8kA9S8AdgAaBP9J0FQdQK/2oMO/8djEZy9O7O4jQGiYaxdALtyJ\n" \
+"fQAAAZkFwlddAAAEAwBHMEUCIQDM/gM0I4I4R+XK2331iz9mC1BTbHef4n6A01af\n" \
+"FWVMJwIgNpLGF7CrPOAPQouJTeMLWqYew5Xs72r7SkIlXHc0ucwwCgYIKoZIzj0E\n" \
+"AwIDSAAwRQIgTLbm8bVye5WxL8k2oZfTGbPxKV0fcn+KvrEmuoAEutcCIQDTrm7v\n" \
+"St9oQop2kKGklJxyEptC41iR96eqmJH6j4nQeg\n" \
+"-----END CERTIFICATE----- \n";
+
 // Function Prototypes
 void writeWavHeader(File file, int sampleRate, int bitsPerSample, int channels);
 void updateWavHeader(File file, uint32_t totalDataSize);
@@ -132,20 +156,18 @@ void init_wifi() {
 
 String postMentorID(String mentorId) {
   WiFiClient client;
+  // client.setCACert(root_ca);
   
   if (!client.connect(server, port)) {
     Serial.println("Connection failed!");
     return "";
   }
-  //String json = "{\"mentorId\":\"" + mentorId + "\"}";
-  String json = "{\"mentorId\":\"1\"}";
+  mentorId = "1";
 
-  client.printf("POST /api/audio/messages/start-streaming HTTP/1.1\r\n");
+  client.printf("POST /api/audio/esp32/stream/start?mentor_id=%s HTTP/1.1\r\n", mentorId);
   client.printf("Host: %s\r\n", server);
   client.printf("Content-Type: application/json\r\n");
-  client.printf("Content-Length: %d\r\n", json.length());
   client.print("\r\n");
-  client.print(json);
 
   // レスポンスを受け取ってidを取得
   while (client.connected()) {
@@ -159,7 +181,7 @@ String postMentorID(String mentorId) {
   return doc['data']['messageId'];
 }
 
-void postWavFile(String messageId, File audioFile) {
+void postWavFile(String sessionId, File audioFile) {
   uint32_t fileSize = audioFile.size();
   WiFiClient client;
   if (!client.connect(server, port)) {
@@ -167,7 +189,7 @@ void postWavFile(String messageId, File audioFile) {
     return;
   }
 
-  client.printf("POST /api/audio/messages/%s/chunk HTTP/1.1\r\n", messageId.c_str());
+  client.printf("POST /api/audio/esp32/stream/chunk/%s HTTP/1.1\r\n", sessionId.c_str());
   client.printf("Host: %s\r\n", server);
   client.print("Content-Type: audio/wav\r\n");
   client.printf("Content-Length: %ld\r\n", fileSize);
@@ -191,6 +213,26 @@ void postWavFile(String messageId, File audioFile) {
   }
 }
 
+void finalizeStreaming(String sessionId) {
+  WiFiClient client;
+  if (!client.connect(server, port)) {
+    Serial.println("Connection failed!");
+    return;
+  }
+
+  client.printf("POST /api/audio/esp32/stream/finalize/%s HTTP/1.1\r\n", sessionId.c_str());
+  client.printf("Host: %s\r\n", server);
+  client.print("Content-Type: audio/wav\r\n");
+  client.print("Connection: close\r\n");
+  client.print("\r\n");
+
+  // レスポンスを確認
+  while (client.connected()) {
+    String line = client.readStringUntil('\n');
+    Serial.println(line);
+  }
+}
+
 void setup() {
   Serial.begin(115200);
   while (!Serial)
@@ -199,8 +241,11 @@ void setup() {
   pinMode(BUTTON_PIN, INPUT);
   SPI.begin(SPI_SCK_PIN, SPI_MISO_PIN, SPI_MOSI_PIN);
 
-  init_i2s();
   init_nfc();
+
+  delay(1000);
+
+  init_i2s();
   init_sd();
 
   // センサーの後じゃないと、電力の問題で初期化が完了しない
@@ -267,8 +312,9 @@ void loop() {
     Serial.println("File closed. Recording saved.");
     listDir(SD, "/", 0);
 
-    String messageId = postMentorID(tagId);
-    postWavFile(messageId, recording_file);
+    String sessionId = postMentorID(tagId);
+    postWavFile(sessionId, recording_file);
+    finalizeStreaming(sessionId);
     tagId = "";
   }
 
