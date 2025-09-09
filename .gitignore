@@ -39,3 +39,6 @@ drizzle/
 
 # Docker
 postgres_data/
+
+# Uploads
+backend/uploads/
