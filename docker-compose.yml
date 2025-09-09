@@ -49,9 +49,6 @@ services:
       target: builder  # 開発用にbuilder段階を使用
     ports:
       - "3000:3000"
-    environment:
-      NEXT_PUBLIC_API_URL: http://localhost:3001
-      NODE_ENV: development
     depends_on:
       - backend
     volumes:
