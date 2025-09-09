@@ -5,6 +5,7 @@
 #include <UUID.h>
 #include <WiFi.h>
 #include <MFRC522.h>
+#include <ArduinoJson.h>
 
 // ============== I2S & SD Card Pins ==============
 // I2S
@@ -24,7 +25,7 @@
 #define NFC_SDA_PIN 15
 #define NFC_RESET_PIN 16
 MFRC522 mfrc522(NFC_SDA_PIN, NFC_RESET_PIN);
-String tagId[8];
+String tagId;
 
 #define BUTTON_PIN 14
 
@@ -46,10 +47,10 @@ File recording_file;
 bool is_recording = false;
 uint32_t total_bytes_recorded = 0;
 
-// サーバーを指定
+// WiFi
 const char* ssid = "UdudhLAN";
 const char* pass = "h76wzzre";
-const char* server = "localhost";
+const char* server = "10.237.39.242";
 const int port = 3001;
 
 // Function Prototypes
@@ -131,13 +132,15 @@ void init_wifi() {
 
 String postMentorID(String mentorId) {
   WiFiClient client;
+  
   if (!client.connect(server, port)) {
     Serial.println("Connection failed!");
     return "";
   }
-  String json = "{\"id\":\"" + mentorId + "\"}";
+  //String json = "{\"mentorId\":\"" + mentorId + "\"}";
+  String json = "{\"mentorId\":\"1\"}";
 
-  client.printf("POST /init HTTP/1.1\r\n");
+  client.printf("POST /api/audio/messages/start-streaming HTTP/1.1\r\n");
   client.printf("Host: %s\r\n", server);
   client.printf("Content-Type: application/json\r\n");
   client.printf("Content-Length: %d\r\n", json.length());
@@ -149,44 +152,35 @@ String postMentorID(String mentorId) {
     String line = client.readStringUntil('\n');
     if (line == "\r") break;  // ヘッダ終了
   }
+  StaticJsonDocument<200> doc;
   String body = client.readString();
   Serial.println("Response: " + body);
-
-  // TODO: bodyをパースしてidを取り出す必要あり
-
-  return body;
+  deserializeJson(doc, body);
+  return doc['data']['messageId'];
 }
 
-void postWavFile(String recordId, String filePath) {
-  File audioFile = SD.open(filePath, FILE_READ);
-
+void postWavFile(String messageId, File audioFile) {
+  uint32_t fileSize = audioFile.size();
   WiFiClient client;
   if (!client.connect(server, port)) {
     Serial.println("Connection failed!");
     return;
   }
 
-  client.printf("POST /upload/%s HTTP/1.1\r\n", recordId.c_str());
+  client.printf("POST /api/audio/messages/%s/chunk HTTP/1.1\r\n", messageId.c_str());
   client.printf("Host: %s\r\n", server);
   client.print("Content-Type: audio/wav\r\n");
-  client.print("Transfer-Encoding: chunked\r\n");
+  client.printf("Content-Length: %ld\r\n", fileSize);
   client.print("Connection: close\r\n");
   client.print("\r\n");
 
   // チャンク転送
   const size_t bufSize = 1024;
   uint8_t buf[bufSize];
-
   while (audioFile.available()) {
     size_t n = audioFile.read(buf, bufSize);
-    // チャンクサイズを16進数で送る
-    client.printf("%X\r\n", n);
     client.write(buf, n);
-    client.print("\r\n");
   }
-
-  // 終了チャンク
-  client.print("0\r\n\r\n");
 
   audioFile.close();
 
@@ -207,10 +201,12 @@ void setup() {
 
   init_i2s();
   init_nfc();
-  //init_sd();
+  init_sd();
 
   // センサーの後じゃないと、電力の問題で初期化が完了しない
-  // init_wifi();
+  init_wifi();
+  // mockでtagIdを設定
+  tagId = "7B126D05";
 
   Serial.println("Setup complete. Press and hold the button to record.");
 }
@@ -220,7 +216,7 @@ void loop() {
   bool button_pressed = digitalRead(BUTTON_PIN);
 
   // --- Start Recording ---
-  if (button_pressed && !is_recording) {
+  if (button_pressed && !is_recording && !tagId.isEmpty()) {
     is_recording = true;
     total_bytes_recorded = 0;
 
@@ -270,6 +266,10 @@ void loop() {
     recording_file.close();
     Serial.println("File closed. Recording saved.");
     listDir(SD, "/", 0);
+
+    String messageId = postMentorID(tagId);
+    postWavFile(messageId, recording_file);
+    tagId = "";
   }
 
   if (!button_pressed && !is_recording) {
@@ -277,10 +277,8 @@ void loop() {
     if (!mfrc522.PICC_ReadCardSerial()) return;
 
     for (byte i = 0; i < mfrc522.uid.size; i++) {
-      	tagId[i] =  String(mfrc522.uid.uidByte[i], HEX);
-      	if(tagId[i].length() == 1){
-        	tagId[i] = "0" + tagId[i];
-      	}
+      if (mfrc522.uid.uidByte[i] < 0x10) tagId += "0"; 
+      tagId += String(mfrc522.uid.uidByte[i], HEX);
     }
   }
 }
