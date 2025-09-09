@@ -4,6 +4,7 @@
 #include "driver/i2s.h"
 #include <UUID.h>
 #include <WiFi.h>
+#include <MFRC522.h>
 
 // ============== I2S & SD Card Pins ==============
 // I2S
@@ -11,14 +12,20 @@
 #define I2S_SCK_PIN 25  // BCLK, SCK
 #define I2S_SD_PIN 27   // DOUT, SD
 
-// SD Card (default VSPI)
-#define SD_CS_PIN 5
+// SPI
 #define SPI_MOSI_PIN 23
 #define SPI_MISO_PIN 19
 #define SPI_SCK_PIN 18
 
-// ============== Button Pin ==============
-#define BUTTON_PIN 14  // GPIO pin for the button
+// SD Card (default VSPI)
+#define SD_CS_PIN 5
+
+// NFC reader
+#define NFC_SDA_PIN 15
+#define NFC_RESET_PIN 16
+MFRC522 mfrc522(NFC_SDA_PIN, NFC_RESET_PIN);
+
+#define BUTTON_PIN 14
 
 // ============== Recording Settings ==============
 UUID uuid;
@@ -39,8 +46,8 @@ bool is_recording = false;
 uint32_t total_bytes_recorded = 0;
 
 // サーバーを指定
-const char* server = "192.168.1.100";
-const int port = 3000; 
+const char *server = "192.168.1.100";
+const int port = 3000;
 
 // Function Prototypes
 void writeWavHeader(File file, int sampleRate, int bitsPerSample, int channels);
@@ -86,7 +93,6 @@ void init_i2s() {
 
 void init_sd() {
   Serial.println("Initializing SD card...");
-  SPI.begin(SPI_SCK_PIN, SPI_MISO_PIN, SPI_MOSI_PIN, SD_CS_PIN);
   if (!SD.begin(SD_CS_PIN)) {
     Serial.println("Card Mount Failed. Check wiring or card format.");
     while (true)
@@ -98,6 +104,16 @@ void init_sd() {
       ;
   }
   Serial.println("SD card initialized.");
+}
+
+void init_nfc() {
+  Serial.println("Initializing NFC reader...");
+
+  mfrc522.PCD_Init();
+  delay(4);
+  mfrc522.PCD_DumpVersionToSerial();
+
+  Serial.println("NFC reader initialized.");
 }
 
 String postMentorID(String mentorId) {
@@ -118,7 +134,7 @@ String postMentorID(String mentorId) {
   // レスポンスを受け取ってidを取得
   while (client.connected()) {
     String line = client.readStringUntil('\n');
-    if (line == "\r") break; // ヘッダ終了
+    if (line == "\r") break;  // ヘッダ終了
   }
   String body = client.readString();
   Serial.println("Response: " + body);
@@ -174,9 +190,11 @@ void setup() {
     ;
 
   pinMode(BUTTON_PIN, INPUT);
+  SPI.begin(SPI_SCK_PIN, SPI_MISO_PIN, SPI_MOSI_PIN);
 
-  init_sd();
   init_i2s();
+  init_nfc();
+  init_sd();
 
   Serial.println("Setup complete. Press and hold the button to record.");
 }
@@ -236,6 +254,19 @@ void loop() {
     recording_file.close();
     Serial.println("File closed. Recording saved.");
     listDir(SD, "/", 0);
+  }
+
+  if (!button_pressed && !is_recording) {
+    if (!mfrc522.PICC_IsNewCardPresent()) return;
+    if (!mfrc522.PICC_ReadCardSerial()) return;
+
+    // UID表示
+    Serial.print("Card UID: ");
+    for (byte i = 0; i < mfrc522.uid.size; i++) {
+      Serial.print(mfrc522.uid.uidByte[i] < 0x10 ? " 0" : " ");
+      Serial.print(mfrc522.uid.uidByte[i], HEX);
+    }
+    Serial.println();
   }
 }
 
