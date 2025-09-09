@@ -10,8 +10,26 @@ export const useMessages = () => {
   const fetchMessages = async () => {
     await apiCall(
       () => axios.get(`${API_URL}/api/messages`),
-      (response) => setMessages(response.data),
-      (error) => console.error('Error fetching messages:', error)
+      (response) => {
+        console.log('Messages API response:', response.data)
+        
+        // Handle both direct array and nested data structure
+        const messagesData = Array.isArray(response.data) 
+          ? response.data 
+          : response.data?.data || []
+        
+        if (!Array.isArray(messagesData)) {
+          console.error('messagesData is not an array:', messagesData)
+          setMessages([])
+          return
+        }
+        
+        setMessages(messagesData)
+      },
+      (error) => {
+        console.error('Error fetching messages:', error)
+        setMessages([]) // Set empty array on error
+      }
     )
   }
 

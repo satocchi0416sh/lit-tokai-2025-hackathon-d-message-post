@@ -11,8 +11,18 @@ export const useMentors = () => {
   const fetchMentors = async () => {
     await apiCall(
       () => axios.get(`${API_URL}/api/mentors`),
-      (response) => setMentors(response.data),
-      (error) => console.error('Error fetching mentors:', error)
+      (response) => {
+        console.log('Mentors API response:', response.data)
+        // Handle both direct array and nested data structure
+        const mentorsData = Array.isArray(response.data) 
+          ? response.data 
+          : response.data?.data || []
+        setMentors(mentorsData)
+      },
+      (error) => {
+        console.error('Error fetching mentors:', error)
+        setMentors([]) // Set empty array on error
+      }
     )
   }
 

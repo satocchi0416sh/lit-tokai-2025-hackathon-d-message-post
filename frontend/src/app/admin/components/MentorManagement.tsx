@@ -94,12 +94,12 @@ export default function MentorManagement() {
             color: '#1e293b',
             margin: 0
           }}>
-            登録済みメンター ({mentors.length}名)
+            登録済みメンター ({Array.isArray(mentors) ? mentors.length : 0}名)
           </h2>
         </div>
 
         <MentorList
-          mentors={mentors}
+          mentors={Array.isArray(mentors) ? mentors : []}
           isLoading={loading}
           onEdit={handleEdit}
           onDelete={deleteMentor}

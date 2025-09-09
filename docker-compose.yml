@@ -32,6 +32,7 @@ services:
       - ./backend/src:/app/src
       - ./backend/package.json:/app/package.json
       - /app/node_modules
+      - ./backend/uploads:/app/uploads
     command: npm run dev
     develop:
       watch:

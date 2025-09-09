@@ -21,6 +21,16 @@ export default function MentorList({
     )
   }
 
+  // Ensure mentors is an array
+  if (!Array.isArray(mentors)) {
+    console.error('MentorList: mentors prop is not an array:', mentors)
+    return (
+      <div style={{ padding: '40px', textAlign: 'center', color: '#dc2626' }}>
+        データの読み込みエラーが発生しました
+      </div>
+    )
+  }
+
   if (mentors.length === 0) {
     return (
       <div style={{ padding: '40px', textAlign: 'center', color: '#64748b' }}>

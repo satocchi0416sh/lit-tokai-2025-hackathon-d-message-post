@@ -11,7 +11,7 @@ export interface Mentor {
 export interface Message {
   id: number;
   mentor_id: number | null;
-  audio_file_path: string;
+  audio_file_path: string | null; // ストリーミング中はnull
   original_filename?: string | null;
   duration?: number | null;
   file_size?: number | null;
@@ -19,6 +19,12 @@ export interface Message {
   uploaded_at: Date;
   sender_info?: string | null;
   metadata?: string | null;
+  // 新しいストリーミング関連フィールド
+  status: string; // 'streaming', 'completed', 'failed'
+  streaming_session_id?: string | null;
+  chunk_count?: number | null;
+  total_size?: number | null;
+  error_reason?: string | null;
   created_at: Date;
   updated_at: Date;
 }

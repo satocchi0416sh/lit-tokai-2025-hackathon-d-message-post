@@ -11,23 +11,64 @@ export default function AudioPlayer({ message, apiUrl }: AudioPlayerProps) {
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
   const [audio, setAudio] = useState<HTMLAudioElement | null>(null)
+  const [durationSource, setDurationSource] = useState<'metadata' | 'database' | 'none'>('none')
 
   useEffect(() => {
     const audioElement = new Audio(`${apiUrl}${message.audio_file_path}`)
     setAudio(audioElement)
 
+    // Use database duration as fallback
+    const fallbackDuration = message.duration || 0
+
     audioElement.addEventListener('loadedmetadata', () => {
-      setDuration(audioElement.duration)
+      const metadataDuration = audioElement.duration
+
+      if (metadataDuration && !isNaN(metadataDuration) && isFinite(metadataDuration)) {
+        // Use metadata duration if valid
+        setDuration(metadataDuration)
+        setDurationSource('metadata')
+      } else if (fallbackDuration > 0) {
+        // Use database duration as fallback
+        setDuration(fallbackDuration)
+        setDurationSource('database')
+        console.log(`Using database duration for ${message.original_filename}: ${fallbackDuration}s`)
+      } else {
+        // No valid duration available
+        setDuration(0)
+        setDurationSource('none')
+        console.warn(`No valid duration available for ${message.original_filename}`)
+      }
+    })
+
+    // Additional fallback: if loadedmetadata doesn't fire or gives invalid duration
+    audioElement.addEventListener('canplay', () => {
+      if (duration === 0 && fallbackDuration > 0) {
+        setDuration(fallbackDuration)
+        setDurationSource('database')
+      }
     })
 
     audioElement.addEventListener('timeupdate', () => {
       setCurrentTime(audioElement.currentTime)
+
+      // Update duration if we get valid info during playback
+      const realDuration = audioElement.duration
+      if (durationSource !== 'metadata' && realDuration && !isNaN(realDuration) && isFinite(realDuration)) {
+        setDuration(realDuration)
+        setDurationSource('metadata')
+      }
     })
 
     audioElement.addEventListener('ended', () => {
       setIsPlaying(false)
       setCurrentTime(0)
     })
+
+    // Set initial fallback duration if available
+    if (fallbackDuration > 0) {
+      setDuration(fallbackDuration)
+      setDurationSource('database')
+    }
 
     return () => {
       audioElement.pause()
@@ -47,18 +88,21 @@ export default function AudioPlayer({ message, apiUrl }: AudioPlayerProps) {
   }
 
   const formatTime = (time: number) => {
+    if (!time || isNaN(time) || !isFinite(time)) {
+      return '0:00'
+    }
     const minutes = Math.floor(time / 60)
     const seconds = Math.floor(time % 60)
     return `${minutes}:${seconds.toString().padStart(2, '0')}`
   }
 
   const handleSeek = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!audio) return
-    
+    if (!audio || duration === 0) return
+
     const rect = e.currentTarget.getBoundingClientRect()
     const clickX = e.clientX - rect.left
     const newTime = (clickX / rect.width) * duration
-    
+
     audio.currentTime = newTime
     setCurrentTime(newTime)
   }
@@ -105,9 +149,9 @@ export default function AudioPlayer({ message, apiUrl }: AudioPlayerProps) {
             height: '8px',
             borderRadius: '4px',
             position: 'relative',
-            cursor: 'pointer'
+            cursor: duration > 0 ? 'pointer' : 'default'
           }}
-          onClick={handleSeek}
+            onClick={handleSeek}
           >
             <div style={{
               backgroundColor: '#3b82f6',
@@ -117,7 +161,7 @@ export default function AudioPlayer({ message, apiUrl }: AudioPlayerProps) {
               transition: 'width 0.1s ease'
             }} />
           </div>
-          
+
           <div style={{
             display: 'flex',
             justifyContent: 'space-between',
@@ -131,7 +175,7 @@ export default function AudioPlayer({ message, apiUrl }: AudioPlayerProps) {
           </div>
         </div>
       </div>
-      
+
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         {message.sender_info && (
           <span style={{

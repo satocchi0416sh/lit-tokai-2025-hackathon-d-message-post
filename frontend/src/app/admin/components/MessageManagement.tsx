@@ -19,12 +19,12 @@ export default function MessageManagement() {
           color: '#1e293b',
           margin: 0
         }}>
-          メッセージ一覧 ({messages.length}件)
+          メッセージ一覧 ({Array.isArray(messages) ? messages.length : 0}件)
         </h2>
       </div>
 
       <MessageList
-        messages={messages}
+        messages={Array.isArray(messages) ? messages : []}
         isLoading={loading}
         onDelete={deleteMessage}
       />

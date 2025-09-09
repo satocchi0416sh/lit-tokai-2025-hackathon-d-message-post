@@ -15,19 +15,40 @@ export const useMentorDetail = (mentorId: string | undefined) => {
         axios.get(`${API_URL}/api/mentors`),
         axios.get(`${API_URL}/api/mentors/${id}/messages`)
       ])
-      
-      const foundMentor = mentorResponse.data.find((m: Mentor) => m.id === parseInt(id))
+
+      console.log('Mentor API response:', mentorResponse.data)
+      console.log('Messages API response:', messagesResponse.data)
+
+      // Handle both direct array and nested data structure for mentors
+      const mentorsData = Array.isArray(mentorResponse.data)
+        ? mentorResponse.data
+        : mentorResponse.data?.data || []
+
+      if (!Array.isArray(mentorsData)) {
+        console.error('mentorsData is not an array:', mentorsData)
+        throw new Error('Invalid mentors data format')
+      }
+
+      const foundMentor = mentorsData.find((m: Mentor) => m.id === parseInt(id))
       if (!foundMentor) {
         throw new Error('Mentor not found')
       }
-      
+
+      // Handle both direct array and nested data structure for messages  
+      const messagesData = Array.isArray(messagesResponse.data)
+        ? messagesResponse.data
+        : messagesResponse.data?.data || []
+
       setMentor(foundMentor)
-      setMessages(messagesResponse.data.sort((a: Message, b: Message) => 
-        new Date(b.uploaded_at).getTime() - new Date(a.uploaded_at).getTime()
-      ))
+      setMessages(Array.isArray(messagesData) ?
+        messagesData.sort((a: Message, b: Message) =>
+          new Date(b.uploaded_at).getTime() - new Date(a.uploaded_at).getTime()
+        ) : []
+      )
     } catch (error) {
       console.error('Error fetching mentor data:', error)
       setMentor(null)
+      setMessages([])
     } finally {
       setLoading(false)
     }

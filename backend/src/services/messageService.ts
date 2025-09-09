@@ -4,6 +4,8 @@ import { eq } from 'drizzle-orm';
 import { Message, MessageWithMentor, CreateMessageRequest, UploadedFile } from '../types';
 import { AppError } from '../middleware/errorHandler';
 
+import { sql, and, lt } from 'drizzle-orm';
+
 export class MessageService {
   async getAllMessages(): Promise<MessageWithMentor[]> {
     try {
@@ -19,6 +21,10 @@ export class MessageService {
           uploaded_at: messages.uploaded_at,
           sender_info: messages.sender_info,
           metadata: messages.metadata,
+          status: messages.status,
+          streaming_session_id: messages.streaming_session_id,
+          chunk_count: messages.chunk_count,
+          total_size: messages.total_size,
           created_at: messages.created_at,
           updated_at: messages.updated_at,
           mentor: {
@@ -84,6 +90,7 @@ export class MessageService {
         file_size: uploadedFile.size,
         recorded_at: messageData.recorded_at ? new Date(messageData.recorded_at) : new Date(),
         metadata: messageData.metadata || null,
+        status: 'completed' // 従来のファイルアップロードは完了状態
       }).returning();
 
       if (newMessage.length === 0) {
@@ -117,11 +124,350 @@ export class MessageService {
 
       return {
         message: deletedMessage[0],
-        filePath: messageToDelete.audio_file_path
+        filePath: messageToDelete.audio_file_path || ''
       };
     } catch (error) {
       if (error instanceof AppError) throw error;
       throw new AppError('Failed to delete message', 500, error);
     }
+  }
+
+  // ========== 新しいDB記録先行型ストリーミングメソッド ==========
+
+  /**
+   * ストリーミング録音を開始し、DBにエントリを作成
+   */
+  async startStreamingMessage(mentorId: number): Promise<{ messageId: number; sessionId: string }> {
+    try {
+      // Verify mentor exists
+      const mentor = await db.select().from(mentors).where(eq(mentors.id, mentorId));
+      if (mentor.length === 0) {
+        throw new AppError('Mentor not found', 404);
+      }
+
+      const sessionId = this.generateSessionId();
+      
+      const newMessage = await db.insert(messages).values({
+        mentor_id: mentorId,
+        status: 'streaming',
+        streaming_session_id: sessionId,
+        recorded_at: new Date(),
+        chunk_count: 0,
+        total_size: 0,
+      }).returning();
+
+      if (newMessage.length === 0) {
+        throw new AppError('Failed to create streaming message', 500);
+      }
+
+      return { 
+        messageId: newMessage[0].id, 
+        sessionId: sessionId 
+      };
+    } catch (error) {
+      if (error instanceof AppError) throw error;
+      throw new AppError('Failed to start streaming message', 500, error);
+    }
+  }
+
+  /**
+   * ストリーミングメッセージにチャンクを追加
+   */
+  async addStreamingChunk(messageId: number, chunkSize: number): Promise<void> {
+    try {
+      const result = await db.update(messages)
+        .set({ 
+          chunk_count: sql`${messages.chunk_count} + 1`,
+          total_size: sql`${messages.total_size} + ${chunkSize}`,
+          updated_at: new Date()
+        })
+        .where(and(
+          eq(messages.id, messageId),
+          eq(messages.status, 'streaming')
+        ))
+        .returning();
+
+      if (result.length === 0) {
+        throw new AppError('Streaming message not found or not in streaming state', 404);
+      }
+    } catch (error) {
+      if (error instanceof AppError) throw error;
+      throw new AppError('Failed to update streaming chunk', 500, error);
+    }
+  }
+
+  /**
+   * ストリーミングを完了し、ファイルパスを更新
+   */
+  async finalizeStreamingMessage(
+    messageId: number, 
+    audioFilePath: string, 
+    originalFilename: string,
+    fileSize: number,
+    duration?: number
+  ): Promise<Message> {
+    try {
+      const result = await db.update(messages)
+        .set({
+          status: 'completed',
+          audio_file_path: audioFilePath,
+          original_filename: originalFilename,
+          file_size: fileSize,
+          duration: duration,
+          updated_at: new Date()
+        })
+        .where(and(
+          eq(messages.id, messageId),
+          eq(messages.status, 'streaming')
+        ))
+        .returning();
+
+      if (result.length === 0) {
+        throw new AppError('Streaming message not found or not in streaming state', 404);
+      }
+
+      return result[0];
+    } catch (error) {
+      if (error instanceof AppError) throw error;
+      throw new AppError('Failed to finalize streaming message', 500, error);
+    }
+  }
+
+  /**
+   * ストリーミングメッセージを失敗状態に設定
+   */
+  async failStreamingMessage(messageId: number, errorReason?: string): Promise<void> {
+    try {
+      await db.update(messages)
+        .set({
+          status: 'failed',
+          error_reason: errorReason,
+          updated_at: new Date()
+        })
+        .where(and(
+          eq(messages.id, messageId),
+          eq(messages.status, 'streaming')
+        ));
+    } catch (error) {
+      throw new AppError('Failed to mark streaming message as failed', 500, error);
+    }
+  }
+
+  /**
+   * セッションIDからメッセージを取得
+   */
+  async getMessageBySessionId(sessionId: string): Promise<Message | null> {
+    try {
+      const result = await db.select()
+        .from(messages)
+        .where(eq(messages.streaming_session_id, sessionId));
+      
+      return result.length > 0 ? result[0] : null;
+    } catch (error) {
+      throw new AppError('Failed to fetch message by session ID', 500, error);
+    }
+  }
+
+  /**
+   * 進行中のストリーミングメッセージを取得
+   */
+  async getActiveStreamingMessages(): Promise<Message[]> {
+    try {
+      return await db.select()
+        .from(messages)
+        .where(eq(messages.status, 'streaming'))
+        .orderBy(messages.created_at);
+    } catch (error) {
+      throw new AppError('Failed to fetch active streaming messages', 500, error);
+    }
+  }
+
+  /**
+   * 古いストリーミングメッセージをクリーンアップ
+   */
+  async cleanupOrphanedStreamingMessages(olderThanMinutes: number = 30): Promise<number> {
+    try {
+      const cutoffTime = new Date(Date.now() - olderThanMinutes * 60 * 1000);
+      
+      const orphanedMessages = await db.delete(messages)
+        .where(and(
+          eq(messages.status, 'streaming'),
+          lt(messages.updated_at, cutoffTime)
+        ))
+        .returning();
+
+      return orphanedMessages.length;
+    } catch (error) {
+      throw new AppError('Failed to cleanup orphaned streaming messages', 500, error);
+    }
+  }
+
+  /**
+   * セッションID生成
+   */
+  private generateSessionId(): string {
+    return `stream_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+  }
+}
+
+// ========== ハイブリッドストリーミングサービス ==========
+import * as fs from 'fs';
+import * as path from 'path';
+
+export class AudioStreamingService {
+  private activeStreams = new Map<string, {
+    messageId: number;
+    mentorId: number;
+    chunks: Buffer[];
+    metadata: {
+      startTime: number;
+      lastActivity: number;
+      totalSize: number;
+      chunkCount: number;
+    };
+  }>();
+
+  private messageService = new MessageService();
+
+  /**
+   * ストリーミングを開始（DB記録先行 + メモリキャッシュ）
+   */
+  async startStream(mentorId: number): Promise<{ messageId: number; sessionId: string }> {
+    // 1. DBにエントリを作成
+    const { messageId, sessionId } = await this.messageService.startStreamingMessage(mentorId);
+
+    // 2. メモリキャッシュにも登録
+    this.activeStreams.set(sessionId, {
+      messageId,
+      mentorId,
+      chunks: [],
+      metadata: {
+        startTime: Date.now(),
+        lastActivity: Date.now(),
+        totalSize: 0,
+        chunkCount: 0
+      }
+    });
+
+    return { messageId, sessionId };
+  }
+
+  /**
+   * チャンクを追加（メモリ + DB更新）
+   */
+  async addChunk(sessionId: string, chunkBuffer: Buffer, timestamp?: number): Promise<void> {
+    const stream = this.activeStreams.get(sessionId);
+    if (!stream) {
+      throw new AppError('Audio stream not found or expired', 404);
+    }
+
+    // 1. メモリに追加（速度重視）
+    stream.chunks.push(chunkBuffer);
+    stream.metadata.lastActivity = timestamp || Date.now();
+    stream.metadata.totalSize += chunkBuffer.length;
+    stream.metadata.chunkCount += 1;
+
+    // 2. DBの進捗を更新（可視性）
+    await this.messageService.addStreamingChunk(stream.messageId, chunkBuffer.length);
+  }
+
+  /**
+   * ストリーミングを完了（ファイル作成 + DB更新）
+   */
+  async finalizeStream(sessionId: string): Promise<{
+    filePath: string;
+    filename: string;
+    fileSize: number;
+    duration: number;
+  }> {
+    const stream = this.activeStreams.get(sessionId);
+    if (!stream) {
+      throw new AppError('Audio stream not found or expired', 404);
+    }
+
+    try {
+      // 1. チャンクを結合してファイル作成
+      const totalBuffer = Buffer.concat(stream.chunks);
+      const timestamp = Date.now();
+      const filename = `streaming_audio_${stream.mentorId}_${timestamp}.webm`;
+      const uploadsDir = path.join(__dirname, '../../uploads');
+      
+      // Ensure uploads directory exists
+      await fs.promises.mkdir(uploadsDir, { recursive: true });
+      
+      const filePath = path.join(uploadsDir, filename);
+      await fs.promises.writeFile(filePath, totalBuffer);
+
+      // 2. Calculate duration based on timing information
+      const actualDuration = Math.ceil((stream.metadata.lastActivity - stream.metadata.startTime) / 1000);
+
+      // 3. DBを完了状態に更新
+      await this.messageService.finalizeStreamingMessage(
+        stream.messageId,
+        `/uploads/${filename}`,
+        `streaming_recording_${timestamp}.webm`,
+        totalBuffer.length,
+        actualDuration
+      );
+
+      // 4. メモリから削除
+      this.activeStreams.delete(sessionId);
+
+      return {
+        filePath: `/uploads/${filename}`,
+        filename,
+        fileSize: totalBuffer.length,
+        duration: actualDuration
+      };
+    } catch (error) {
+      // エラー時はDB状態を失敗に更新
+      await this.messageService.failStreamingMessage(
+        stream.messageId, 
+        `Finalization failed: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+      this.activeStreams.delete(sessionId);
+      throw error;
+    }
+  }
+
+  /**
+   * ストリーミングをキャンセル
+   */
+  async cancelStream(sessionId: string): Promise<void> {
+    const stream = this.activeStreams.get(sessionId);
+    if (stream) {
+      await this.messageService.failStreamingMessage(stream.messageId, 'Cancelled by user');
+      this.activeStreams.delete(sessionId);
+    }
+  }
+
+  /**
+   * ストリーミング情報を取得
+   */
+  getStreamInfo(sessionId: string) {
+    return this.activeStreams.get(sessionId) || null;
+  }
+
+  /**
+   * アクティブなストリームIDを取得
+   */
+  getActiveStreamIds(): string[] {
+    return Array.from(this.activeStreams.keys());
+  }
+
+  /**
+   * アクティブストリーム数を取得
+   */
+  getActiveStreamsCount(): number {
+    return this.activeStreams.size;
+  }
+
+  /**
+   * 簡易的な音声時間推定（WebMの場合）
+   */
+  private estimateDuration(fileSize: number): number {
+    // WebM Opus の平均ビットレート（約32kbps）から推定
+    const averageBitrate = 32000; // bps
+    return Math.round((fileSize * 8) / averageBitrate);
   }
 }
