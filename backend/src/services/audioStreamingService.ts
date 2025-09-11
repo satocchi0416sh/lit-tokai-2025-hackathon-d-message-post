@@ -108,12 +108,12 @@ export class AudioStreamingService {
       // Store mentorId before cleanup
       const mentorId = stream.mentorId
       
-      // Generate filename
+      // Generate filename with amplification indicator
       const timestamp = Date.now()
-      const filename = `streaming_audio_${stream.mentorId}_${timestamp}.webm`
+      const filename = `esp32_streaming_amplified_${stream.mentorId}_${timestamp}.webm`
       const filePath = path.join(this.uploadDir, filename)
 
-      // Combine all chunks into single buffer
+      // Combine all chunks into single buffer (chunks are already amplified)
       const totalBuffer = Buffer.concat(stream.chunks)
       
       // Write to file
@@ -122,7 +122,7 @@ export class AudioStreamingService {
       // Calculate duration (rough estimate based on timing)
       const duration = Math.ceil((stream.metadata.lastActivity.getTime() - stream.metadata.startTime.getTime()) / 1000)
 
-      console.log(`Finalized stream ${sessionId}: ${filename} (${totalBuffer.length} bytes, ~${duration}s)`)
+      console.log(`Finalized amplified ESP32 stream ${sessionId}: ${filename} (${totalBuffer.length} bytes, ~${duration}s, 5x amplified)`)
 
       // Clean up stream from memory
       this.activeStreams.delete(sessionId)
