@@ -18,8 +18,9 @@ export const uploadWavDirect = asyncHandler(
   async (req: Request, res: Response<ApiResponse<any>>) => {
     const mentorId = req.query.mentor_id || req.headers['x-mentor-id'] || '1'
 
-    if (!mentorId) {
-      throw new AppError('Mentor ID is required', 400)
+    const mentorIdNum = parseInt(mentorId as string)
+    if (isNaN(mentorIdNum) || mentorIdNum <= 0) {
+      throw new AppError('Invalid Mentor ID', 400)
     }
 
     if (!req.body || req.body.length === 0) {
@@ -41,9 +42,25 @@ export const uploadWavDirect = asyncHandler(
         throw new AppError('Invalid WAV file format', 400)
       }
 
+      // Extract WAV metadata for accurate duration
+      let duration = 1 // default duration
+      try {
+        const sampleRate = wavBuffer.readUInt32LE(24)
+        const bitsPerSample = wavBuffer.readUInt16LE(34)
+        const numChannels = wavBuffer.readUInt16LE(22)
+        const dataSize = wavBuffer.length - 44
+        const bytesPerSecond = sampleRate * numChannels * (bitsPerSample / 8)
+        if (bytesPerSecond > 0) {
+          duration = Math.ceil(dataSize / bytesPerSecond)
+        }
+        console.log(`WAV metadata: ${sampleRate}Hz, ${bitsPerSample}bit, ${numChannels}ch, duration=${duration}s`)
+      } catch (e) {
+        console.warn('Could not extract WAV metadata, using default duration')
+      }
+
       // ファイル保存
       const timestamp = Date.now()
-      const filename = `esp32_audio_${mentorId}_${timestamp}.wav`
+      const filename = `esp32_audio_${mentorIdNum}_${timestamp}.wav`
       const uploadsDir = path.join(__dirname, '../../uploads')
 
       if (!fs.existsSync(uploadsDir)) {
@@ -55,10 +72,12 @@ export const uploadWavDirect = asyncHandler(
 
       console.log(`ESP32 audio saved: ${filename} (${wavBuffer.length} bytes)`)
 
-      // DB記録（データベース接続可能な場合）
+      // Always try to save to DB
+      let dbSaved = false
+      let messageId = null
+      
       try {
-        const result = await messageService.startStreamingMessage(parseInt(mentorId as string))
-        const duration = Math.max(1, Math.round((wavBuffer.length - 44) / 88200))
+        const result = await messageService.startStreamingMessage(mentorIdNum)
 
         const message = await messageService.finalizeStreamingMessage(
           result.messageId,
@@ -67,29 +86,29 @@ export const uploadWavDirect = asyncHandler(
           wavBuffer.length,
           duration
         )
+        
+        dbSaved = true
+        messageId = message.id
+        console.log(`ESP32 direct upload saved to DB: messageId=${messageId}`)
 
-        res.status(200).json({
-          success: true,
-          data: {
-            messageId: message.id,
-            filename: filename,
-            fileSize: wavBuffer.length,
-            duration: duration,
-            message: 'Upload complete'
-          }
-        })
       } catch (dbError) {
-        // DB接続エラーの場合はファイル保存のみ成功として返す
-        console.warn('Database unavailable, file saved locally:', dbError)
-        res.status(200).json({
-          success: true,
-          data: {
-            filename: filename,
-            fileSize: wavBuffer.length,
-            message: 'Upload complete (file only)'
-          }
-        })
+        console.error('Database save failed:', dbError)
+        console.warn(`ESP32 audio saved locally at ${filePath} but DB save failed`)
       }
+
+      res.status(200).json({
+        success: true,
+        data: {
+          messageId: messageId,
+          filename: filename,
+          fileSize: wavBuffer.length,
+          duration: duration,
+          dbSaved: dbSaved,
+          message: dbSaved 
+            ? 'Upload complete and saved to database' 
+            : 'Upload complete (file saved, DB save failed)'
+        }
+      })
 
     } catch (error) {
       console.error('Error handling ESP32 upload:', error)
@@ -185,31 +204,45 @@ export const finalizeEsp32Stream = asyncHandler(
     }
 
     try {
+      // Finalize stream and get file info with mentorId
       const fileInfo = await audioStreamingService.finalizeStream(sessionId)
 
-      // DB記録（可能な場合）
+      // Always try to save to DB
+      let dbSaved = false
+      let messageId = null
+      
       try {
-        const streamInfo = audioStreamingService.getStreamInfo(sessionId)
-        if (streamInfo) {
-          const result = await messageService.startStreamingMessage(streamInfo.mentorId)
-          await messageService.finalizeStreamingMessage(
-            result.messageId,
-            fileInfo.filePath,
-            fileInfo.filename,
-            fileInfo.fileSize,
-            fileInfo.duration
-          )
-        }
+        // Create new DB entry
+        const result = await messageService.startStreamingMessage(fileInfo.mentorId)
+        
+        // Finalize with file information
+        const message = await messageService.finalizeStreamingMessage(
+          result.messageId,
+          fileInfo.filePath,
+          fileInfo.filename,
+          fileInfo.fileSize,
+          fileInfo.duration
+        )
+        
+        dbSaved = true
+        messageId = message.id
+        console.log(`ESP32 stream saved to DB: messageId=${messageId}, file=${fileInfo.filename}`)
+        
       } catch (dbError) {
-        console.warn('Database unavailable, file saved locally:', dbError)
+        console.error('Failed to save to database:', dbError)
+        console.warn(`ESP32 audio saved locally at ${fileInfo.filePath} but DB save failed`)
       }
 
       res.json({
         success: true,
         data: {
           sessionId: sessionId,
+          messageId: messageId,
           fileInfo: fileInfo,
-          message: 'ESP32 streaming finalized'
+          dbSaved: dbSaved,
+          message: dbSaved 
+            ? 'ESP32 streaming finalized and saved to database' 
+            : 'ESP32 streaming finalized (file saved, DB save failed)'
         }
       })
     } catch (error) {

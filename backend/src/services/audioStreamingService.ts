@@ -96,6 +96,7 @@ export class AudioStreamingService {
     filename: string
     fileSize: number
     duration: number
+    mentorId: number  // Add mentorId to return value
   }> {
     const stream = this.activeStreams.get(sessionId)
     
@@ -104,6 +105,9 @@ export class AudioStreamingService {
     }
 
     try {
+      // Store mentorId before cleanup
+      const mentorId = stream.mentorId
+      
       // Generate filename
       const timestamp = Date.now()
       const filename = `streaming_audio_${stream.mentorId}_${timestamp}.webm`
@@ -127,7 +131,8 @@ export class AudioStreamingService {
         filePath: `/uploads/${filename}`,
         filename,
         fileSize: totalBuffer.length,
-        duration
+        duration,
+        mentorId  // Return mentorId
       }
 
     } catch (error) {
