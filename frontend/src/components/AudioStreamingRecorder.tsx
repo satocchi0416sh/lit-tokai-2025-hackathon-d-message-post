@@ -68,10 +68,10 @@ export default function AudioStreamingRecorder({
   return (
     <div
       style={{
-        backgroundColor: "white",
+        backgroundColor: "var(--card)",
         borderRadius: "12px",
         padding: "24px",
-        border: "1px solid #e2e8f0",
+        border: "1px solid var(--border)",
         boxShadow: "0 1px 3px 0 rgba(0, 0, 0, 0.1)",
         textAlign: "center",
       }}
@@ -80,7 +80,7 @@ export default function AudioStreamingRecorder({
         style={{
           fontSize: "18px",
           fontWeight: "600",
-          color: "#1e293b",
+          color: "var(--foreground)",
           margin: "0 0 16px 0",
         }}
       >
@@ -136,7 +136,7 @@ export default function AudioStreamingRecorder({
       <div style={{ marginBottom: "12px" }}>
         <p
           style={{
-            color: "#64748b",
+            color: "var(--muted)",
             fontSize: "14px",
             margin: "0",
           }}
@@ -190,7 +190,7 @@ export default function AudioStreamingRecorder({
         style={{
           marginTop: "16px",
           fontSize: "12px",
-          color: "#94a3b8",
+          color: "var(--muted)",
         }}
       >
         ストリーミング録音により、リアルタイムで音声が送信されます

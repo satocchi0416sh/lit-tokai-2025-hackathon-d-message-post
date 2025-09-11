@@ -32,16 +32,16 @@ export default function MentorDetail() {
   return (
     <div style={{ 
       minHeight: '100vh', 
-      backgroundColor: '#f8fafc',
+      backgroundColor: 'var(--background)',
       padding: '40px 20px'
     }}>
       <div style={{ maxWidth: '800px', margin: '0 auto' }}>
         <button
           onClick={() => router.push('/')}
           style={{
-            backgroundColor: 'white',
-            border: '1px solid #e2e8f0',
-            color: '#64748b',
+            backgroundColor: 'var(--card)',
+            border: '1px solid var(--border)',
+            color: 'var(--muted)',
             padding: '8px 16px',
             borderRadius: '8px',
             fontSize: '14px',
@@ -53,21 +53,21 @@ export default function MentorDetail() {
             transition: 'all 0.2s'
           }}
           onMouseEnter={(e) => {
-            e.currentTarget.style.backgroundColor = '#f8fafc'
+            e.currentTarget.style.backgroundColor = 'var(--secondary)'
           }}
           onMouseLeave={(e) => {
-            e.currentTarget.style.backgroundColor = 'white'
+            e.currentTarget.style.backgroundColor = 'var(--card)'
           }}
         >
           ← 戻る
         </button>
 
         <div style={{
-          backgroundColor: 'white',
+          backgroundColor: 'var(--card)',
           borderRadius: '16px',
           padding: '40px',
           marginBottom: '32px',
-          border: '1px solid #e2e8f0',
+          border: '1px solid var(--border)',
           boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
@@ -75,7 +75,7 @@ export default function MentorDetail() {
               width: '80px',
               height: '80px',
               borderRadius: '16px',
-              backgroundColor: mentor.photo_url ? 'transparent' : '#f1f5f9',
+              backgroundColor: mentor.photo_url ? 'transparent' : 'var(--secondary)',
               backgroundImage: mentor.photo_url ? `url(${mentor.photo_url})` : 'none',
               backgroundSize: 'cover',
               backgroundPosition: 'center',
@@ -84,7 +84,7 @@ export default function MentorDetail() {
               justifyContent: 'center',
               fontSize: '32px',
               fontWeight: '600',
-              color: '#64748b'
+              color: 'var(--muted)'
             }}>
               {!mentor.photo_url && mentor.name.charAt(0)}
             </div>
@@ -93,14 +93,14 @@ export default function MentorDetail() {
               <h1 style={{ 
                 fontSize: '32px', 
                 fontWeight: '700',
-                color: '#1e293b',
+                color: 'var(--foreground)',
                 marginBottom: '8px',
                 lineHeight: '1.2'
               }}>
                 {mentor.name}さんへのメッセージ
               </h1>
               
-              <div style={{ fontSize: '16px', color: '#64748b' }}>
+              <div style={{ fontSize: '16px', color: 'var(--muted)' }}>
                 {mentor.course && <div>{mentor.course}</div>}
                 <div style={{ color: '#059669', fontSize: '14px', marginTop: '4px' }}>2026年卒業予定</div>
               </div>
@@ -109,10 +109,10 @@ export default function MentorDetail() {
         </div>
 
         <div style={{
-          backgroundColor: 'white',
+          backgroundColor: 'var(--card)',
           borderRadius: '16px',
           padding: '32px',
-          border: '1px solid #e2e8f0',
+          border: '1px solid var(--border)',
           boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '24px' }}>
@@ -121,7 +121,7 @@ export default function MentorDetail() {
               <h2 style={{ 
                 fontSize: '24px', 
                 fontWeight: '600',
-                color: '#1e293b',
+                color: 'var(--foreground)',
                 margin: 0
               }}>
                 受け取ったメッセージ ({messages.length}件)

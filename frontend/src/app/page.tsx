@@ -16,13 +16,13 @@ export default function Home() {
   return (
     <div style={{ 
       minHeight: '100vh', 
-      backgroundColor: '#f8fafc',
+      backgroundColor: 'var(--background)',
       padding: '40px 20px'
     }}>
       <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
         <header style={{ textAlign: 'center', marginBottom: '60px' }}>
           <h1 style={{ 
-            color: '#1e293b', 
+            color: 'var(--foreground)', 
             fontSize: '42px', 
             fontWeight: '700',
             marginBottom: '16px',
@@ -31,7 +31,7 @@ export default function Home() {
             卒業メンターへのメッセージ
           </h1>
           <p style={{ 
-            color: '#64748b', 
+            color: 'var(--muted)', 
             fontSize: '18px',
             maxWidth: '600px',
             margin: '0 auto 40px',
@@ -44,20 +44,20 @@ export default function Home() {
             href="/admin" 
             style={{ 
               display: 'inline-block',
-              color: '#6366f1', 
+              color: 'var(--primary)', 
               fontSize: '14px',
               textDecoration: 'none',
               padding: '8px 16px',
-              border: '1px solid #e0e7ff',
+              border: '1px solid var(--accent)',
               borderRadius: '6px',
-              backgroundColor: '#f8fafc',
+              backgroundColor: 'var(--secondary)',
               transition: 'all 0.2s'
             }}
             onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = '#e0e7ff'
+              e.currentTarget.style.backgroundColor = 'var(--accent)'
             }}
             onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = '#f8fafc'
+              e.currentTarget.style.backgroundColor = 'var(--secondary)'
             }}
           >
             管理画面へ →

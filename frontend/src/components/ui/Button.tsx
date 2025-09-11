@@ -2,14 +2,14 @@ import { ButtonProps } from "@/types/common";
 
 const variants = {
   primary: {
-    backgroundColor: "#3b82f6",
-    color: "white",
-    hoverColor: "#2563eb",
+    backgroundColor: "var(--primary)",
+    color: "var(--primary-foreground)",
+    hoverColor: "var(--primary)",
   },
   secondary: {
-    backgroundColor: "#6b7280",
-    color: "white",
-    hoverColor: "#4b5563",
+    backgroundColor: "var(--secondary)",
+    color: "var(--foreground)",
+    hoverColor: "var(--accent)",
   },
   danger: {
     backgroundColor: "#dc2626",

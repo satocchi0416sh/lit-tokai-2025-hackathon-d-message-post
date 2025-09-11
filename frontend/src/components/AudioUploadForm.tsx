@@ -52,8 +52,8 @@ export default function AudioUploadForm({
 
   return (
     <div style={{
-      backgroundColor: '#f8fafc',
-      border: '1px solid #e2e8f0',
+      backgroundColor: 'var(--secondary)',
+      border: '1px solid var(--border)',
       borderRadius: '12px',
       padding: '24px',
       marginBottom: '24px'
@@ -61,7 +61,7 @@ export default function AudioUploadForm({
       <h3 style={{ 
         fontSize: '18px', 
         fontWeight: '600', 
-        color: '#1e293b', 
+        color: 'var(--foreground)', 
         margin: '0 0 16px 0' 
       }}>
         音声メッセージを送る
@@ -73,7 +73,7 @@ export default function AudioUploadForm({
         display: 'flex',
         gap: '12px',
         padding: '4px',
-        backgroundColor: '#e5e7eb',
+        backgroundColor: 'var(--accent)',
         borderRadius: '8px'
       }}>
         <button
@@ -87,7 +87,7 @@ export default function AudioUploadForm({
             fontWeight: '500',
             cursor: 'pointer',
             backgroundColor: uploadMethod === 'streaming' ? 'white' : 'transparent',
-            color: uploadMethod === 'streaming' ? '#1e293b' : '#6b7280',
+            color: uploadMethod === 'streaming' ? 'var(--foreground)' : 'var(--muted)',
             boxShadow: uploadMethod === 'streaming' ? '0 1px 2px rgba(0, 0, 0, 0.05)' : 'none'
           }}
         >
@@ -104,7 +104,7 @@ export default function AudioUploadForm({
             fontWeight: '500',
             cursor: 'pointer',
             backgroundColor: uploadMethod === 'file' ? 'white' : 'transparent',
-            color: uploadMethod === 'file' ? '#1e293b' : '#6b7280',
+            color: uploadMethod === 'file' ? 'var(--foreground)' : 'var(--muted)',
             boxShadow: uploadMethod === 'file' ? '0 1px 2px rgba(0, 0, 0, 0.05)' : 'none'
           }}
         >
@@ -168,7 +168,7 @@ export default function AudioUploadForm({
           <div style={{ 
             marginTop: '12px', 
             fontSize: '12px', 
-            color: '#64748b' 
+            color: 'var(--muted)' 
           }}>
             対応形式: MP3, WAV, OGG, M4A など（最大10MB）
           </div>

@@ -11,7 +11,7 @@ export default function AdminPage() {
   return (
     <div style={{ 
       minHeight: '100vh',
-      backgroundColor: '#f8fafc',
+      backgroundColor: 'var(--background)',
       padding: '40px 20px'
     }}>
       <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
@@ -19,12 +19,12 @@ export default function AdminPage() {
           <h1 style={{ 
             fontSize: '32px', 
             fontWeight: '700',
-            color: '#1e293b',
+            color: 'var(--foreground)',
             marginBottom: '8px'
           }}>
             卒業メンター管理
           </h1>
-          <p style={{ color: '#64748b', fontSize: '16px' }}>
+          <p style={{ color: 'var(--muted)', fontSize: '16px' }}>
             卒業するメンターの情報を管理できます
           </p>
         </header>
@@ -32,7 +32,7 @@ export default function AdminPage() {
         {/* タブ切り替え */}
         <div style={{ 
           marginBottom: '32px',
-          borderBottom: '1px solid #e2e8f0'
+          borderBottom: '1px solid var(--border)'
         }}>
           <div style={{ display: 'flex', gap: '0' }}>
             <button
@@ -41,8 +41,8 @@ export default function AdminPage() {
                 padding: '12px 24px',
                 backgroundColor: 'transparent',
                 border: 'none',
-                borderBottom: activeTab === 'mentors' ? '2px solid #3b82f6' : '2px solid transparent',
-                color: activeTab === 'mentors' ? '#3b82f6' : '#64748b',
+                borderBottom: activeTab === 'mentors' ? '2px solid var(--primary)' : '2px solid transparent',
+                color: activeTab === 'mentors' ? 'var(--primary)' : 'var(--muted)',
                 fontSize: '16px',
                 fontWeight: '600',
                 cursor: 'pointer',
@@ -57,8 +57,8 @@ export default function AdminPage() {
                 padding: '12px 24px',
                 backgroundColor: 'transparent',
                 border: 'none',
-                borderBottom: activeTab === 'messages' ? '2px solid #3b82f6' : '2px solid transparent',
-                color: activeTab === 'messages' ? '#3b82f6' : '#64748b',
+                borderBottom: activeTab === 'messages' ? '2px solid var(--primary)' : '2px solid transparent',
+                color: activeTab === 'messages' ? 'var(--primary)' : 'var(--muted)',
                 fontSize: '16px',
                 fontWeight: '600',
                 cursor: 'pointer',
