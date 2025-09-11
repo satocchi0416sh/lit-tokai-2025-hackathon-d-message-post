@@ -6,6 +6,8 @@
 #include <WiFi.h>
 #include <MFRC522.h>
 #include <ArduinoJson.h>
+#include <HTTPClient.h>
+#include <WiFiClientSecure.h>
 
 // ============== I2S & SD Card Pins ==============
 // I2S
@@ -18,6 +20,11 @@
 #define SPI_MISO_PIN 19
 #define SPI_SCK_PIN 18
 
+SPIClass hspi(HSPI);
+#define HSPI_MOSI_PIN 13
+#define HSPI_MISO_PIN 12
+#define HSPI_SCK_PIN 14
+
 // SD Card (default VSPI)
 #define SD_CS_PIN 5
 
@@ -27,10 +34,24 @@
 MFRC522 mfrc522(NFC_SDA_PIN, NFC_RESET_PIN);
 String tagId;
 
-#define BUTTON_PIN 14
+// GPIO
+#define BUTTON_PIN 17
+#define WHITE_PIN 33
+#define RED_PIN 32
+#define GREEN_PIN 22
+
+// Struct
+struct BlinkParams {
+  int pin;
+  uint32_t duration_ms;
+  int delay_ms;
+};
+
+TaskHandle_t blinkTaskHandle = NULL;
 
 // ============== Recording Settings ==============
 UUID uuid;
+char current_file_path[50];
 
 // I2S Configuration
 #define I2S_PORT I2S_NUM_0
@@ -48,39 +69,39 @@ bool is_recording = false;
 uint32_t total_bytes_recorded = 0;
 
 // WiFi
-const char* ssid = "UdudhLAN";
-const char* pass = "h76wzzre";
-const char* server = "10.237.39.242";
-const int port = 3001;
+const char *ssid = "UdudhLAN";
+const char *pass = "h76wzzre";
+const char *base = "api-message-post.harutiro.net";
 
-const char* root_ca= \
-"-----BEGIN CERTIFICATE-----\n" \
-"MIIDqDCCA06gAwIBAgIQPQ60g5KTtvYTkjvjRyUGfTAKBggqhkjOPQQDAjA7MQsw\n" \
-"CQYDVQQGEwJVUzEeMBwGA1UEChMVR29vZ2xlIFRydXN0IFNlcnZpY2VzMQwwCgYD\n" \
-"VQQDEwNXRTEwHhcNMjUwOTAxMTM1MDQ1WhcNMjUxMTMwMTQ0NzUzWjAXMRUwEwYD\n" \
-"VQQDEwxoYXJ1dGlyby5uZXQwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAQHodB0\n" \
-"958u9huUGYnhU9td4kYRnLtkDn4fnjm69cyEFcC4qEZY6nOZMfdTdXsMVRxHeqOO\n" \
-"Bw5s/6aUyKpOHx8zo4ICVjCCAlIwDgYDVR0PAQH/BAQDAgeAMBMGA1UdJQQMMAoG\n" \
-"CCsGAQUFBwMBMAwGA1UdEwEB/wQCMAAwHQYDVR0OBBYEFOgigDJlYTdTjTiAIVwS\n" \
-"FNkgY+j+MB8GA1UdIwQYMBaAFJB3kjVnxP+ozKnme9mAeXvMk/k4MF4GCCsGAQUF\n" \
-"BwEBBFIwUDAnBggrBgEFBQcwAYYbaHR0cDovL28ucGtpLmdvb2cvcy93ZTEvUFE0\n" \
-"MCUGCCsGAQUFBzAChhlodHRwOi8vaS5wa2kuZ29vZy93ZTEuY3J0MCcGA1UdEQQg\n" \
-"MB6CDGhhcnV0aXJvLm5ldIIOKi5oYXJ1dGlyby5uZXQwEwYDVR0gBAwwCjAIBgZn\n" \
-"gQwBAgEwNgYDVR0fBC8wLTAroCmgJ4YlaHR0cDovL2MucGtpLmdvb2cvd2UxL2ti\n" \
-"NnhXei1UY3RZLmNybDCCAQUGCisGAQQB1nkCBAIEgfYEgfMA8QB3AN3cyjSV1+EW\n" \
-"BeeVMvrHn/g9HFDf2wA6FBJ2Ciysu8gqAAABmQXCVnUAAAQDAEgwRgIhAJyPlWV7\n" \
-"W7JP8Md/+X2wj6npElfKz1XMzuMzw5w8oH0QAiEA0xTJysO5jA1F3PofeM3X133P\n" \
-"NUBgAIwYnbofz8kA9S8AdgAaBP9J0FQdQK/2oMO/8djEZy9O7O4jQGiYaxdALtyJ\n" \
-"fQAAAZkFwlddAAAEAwBHMEUCIQDM/gM0I4I4R+XK2331iz9mC1BTbHef4n6A01af\n" \
-"FWVMJwIgNpLGF7CrPOAPQouJTeMLWqYew5Xs72r7SkIlXHc0ucwwCgYIKoZIzj0E\n" \
-"AwIDSAAwRQIgTLbm8bVye5WxL8k2oZfTGbPxKV0fcn+KvrEmuoAEutcCIQDTrm7v\n" \
-"St9oQop2kKGklJxyEptC41iR96eqmJH6j4nQeg\n" \
-"-----END CERTIFICATE----- \n";
+const char *root_ca = \
+  "-----BEGIN CERTIFICATE-----\n" \
+  "MIIDqDCCA06gAwIBAgIQPQ60g5KTtvYTkjvjRyUGfTAKBggqhkjOPQQDAjA7MQsw" \
+  "CQYDVQQGEwJVUzEeMBwGA1UEChMVR29vZ2xlIFRydXN0IFNlcnZpY2VzMQwwCgYD" \
+  "VQQDEwNXRTEwHhcNMjUwOTAxMTM1MDQ1WhcNMjUxMTMwMTQ0NzUzWjAXMRUwEwYD" \
+  "VQQDEwxoYXJ1dGlyby5uZXQwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAQHodB0" \
+  "958u9huUGYnhU9td4kYRnLtkDn4fnjm69cyEFcC4qEZY6nOZMfdTdXsMVRxHeqOO" \
+  "Bw5s/6aUyKpOHx8zo4ICVjCCAlIwDgYDVR0PAQH/BAQDAgeAMBMGA1UdJQQMMAoG" \
+  "CCsGAQUFBwMBMAwGA1UdEwEB/wQCMAAwHQYDVR0OBBYEFOgigDJlYTdTjTiAIVwS" \
+  "FNkgY+j+MB8GA1UdIwQYMBaAFJB3kjVnxP+ozKnme9mAeXvMk/k4MF4GCCsGAQUF" \
+  "BwEBBFIwUDAnBggrBgEFBQcwAYYbaHR0cDovL28ucGtpLmdvb2cvcy93ZTEvUFE0" \
+  "MCUGCCsGAQUFBzAChhlodHRwOi8vaS5wa2kuZ29vZy93ZTEuY3J0MCcGA1UdEQQg" \
+  "MB6CDGhhcnV0aXJvLm5ldIIOKi5oYXJ1dGlyby5uZXQwEwYDVR0gBAwwCjAIBgZn" \
+  "gQwBAgEwNgYDVR0fBC8wLTAroCmgJ4YlaHR0cDovL2MucGtpLmdvb2cvd2UxL2ti" \
+  "NnhXei1UY3RZLmNybDCCAQUGCisGAQQB1nkCBAIEgfYEgfMA8QB3AN3cyjSV1+EW" \
+  "BeeVMvrHn/g9HFDf2wA6FBJ2Ciysu8gqAAABmQXCVnUAAAQDAEgwRgIhAJyPlWV7" \
+  "W7JP8Md/+X2wj6npElfKz1XMzuMzw5w8oH0QAiEA0xTJysO5jA1F3PofeM3X133P" \
+  "NUBgAIwYnbofz8kA9S8AdgAaBP9J0FQdQK/2oMO/8djEZy9O7O4jQGiYaxdALtyJ" \
+  "fQAAAZkFwlddAAAEAwBHMEUCIQDM/gM0I4I4R+XK2331iz9mC1BTbHef4n6A01af" \
+  "FWVMJwIgNpLGF7CrPOAPQouJTeMLWqYew5Xs72r7SkIlXHc0ucwwCgYIKoZIzj0E" \
+  "AwIDSAAwRQIgTLbm8bVye5WxL8k2oZfTGbPxKV0fcn+KvrEmuoAEutcCIQDTrm7v" \
+  "St9oQop2kKGklJxyEptC41iR96eqmJH6j4nQeg\n" \
+  "-----END CERTIFICATE-----\n";
 
 // Function Prototypes
 void writeWavHeader(File file, int sampleRate, int bitsPerSample, int channels);
 void updateWavHeader(File file, uint32_t totalDataSize);
 void listDir(fs::FS &fs, const char *dirname, uint8_t levels);
+void startBlinking(int pin, uint32_t duration_ms);
 
 void init_i2s() {
   Serial.println("Configuring I2S...");
@@ -88,7 +109,7 @@ void init_i2s() {
     .mode = (i2s_mode_t)(I2S_MODE_MASTER | I2S_MODE_RX),
     .sample_rate = I2S_SAMPLE_RATE,
     .bits_per_sample = I2S_BITS_PER_SAMPLE,
-    .channel_format = I2S_CHANNEL_FORMAT,
+    .channel_format = I2S_CHANNEL_FMT_ONLY_LEFT,
     .communication_format = I2S_COMM_FORMAT_I2S,
     .intr_alloc_flags = ESP_INTR_FLAG_LEVEL1,
     .dma_buf_count = 8,
@@ -121,7 +142,7 @@ void init_i2s() {
 
 void init_sd() {
   Serial.println("Initializing SD card...");
-  if (!SD.begin(SD_CS_PIN)) {
+  if (!SD.begin(SD_CS_PIN, hspi)) {
     Serial.println("Card Mount Failed. Check wiring or card format.");
     while (true)
       ;
@@ -147,90 +168,165 @@ void init_nfc() {
 void init_wifi() {
   Serial.print("Connecting to ");
   WiFi.begin(ssid, pass);
+  int led = HIGH;
   while (WiFi.status() != WL_CONNECTED) {
+    digitalWrite(WHITE_PIN, led);
+    led = !led;
     delay(500);
     Serial.print(".");
   }
+  digitalWrite(WHITE_PIN, HIGH);
   Serial.println("WiFi connected");
 }
 
-String postMentorID(String mentorId) {
-  WiFiClient client;
-  // client.setCACert(root_ca);
-  
-  if (!client.connect(server, port)) {
-    Serial.println("Connection failed!");
+String startStreaming(String mentorId) {
+  WiFiClientSecure client;
+  client.setCACert(root_ca);
+
+  HTTPClient http;
+  String sessionId = "";
+
+  if (mentorId.isEmpty()) {
+    Serial.println("Mentor ID is empty. Aborting.");
     return "";
   }
-  mentorId = "1";
 
-  client.printf("POST /api/audio/esp32/stream/start?mentor_id=%s HTTP/1.1\r\n", mentorId);
-  client.printf("Host: %s\r\n", server);
-  client.printf("Content-Type: application/json\r\n");
-  client.print("\r\n");
+  String url = "https://" + String(base) + "/api/audio/esp32/stream/start?mentor_id=" + mentorId;
+  Serial.println("Starting stream with URL: " + url);
 
-  // レスポンスを受け取ってidを取得
-  while (client.connected()) {
-    String line = client.readStringUntil('\n');
-    if (line == "\r") break;  // ヘッダ終了
+  http.begin(client, url);
+  int httpCode = http.POST("");  // POST request with empty body
+
+  if (httpCode > 0) {
+    Serial.printf("[HTTPS] POST... code: %d\n", httpCode);
+    if (httpCode == HTTP_CODE_OK) {
+      String payload = http.getString();
+      Serial.println("Response: " + payload);
+      StaticJsonDocument<256> doc;
+      DeserializationError error = deserializeJson(doc, payload);
+      if (error) {
+        Serial.print(F("deserializeJson() failed: "));
+        Serial.println(error.f_str());
+      } else {
+        sessionId = doc["data"]["sessionId"].as<String>();
+      }
+    }
+  } else {
+    Serial.printf("[HTTPS] POST... failed, error: %s\n", http.errorToString(httpCode).c_str());
   }
-  StaticJsonDocument<200> doc;
-  String body = client.readString();
-  Serial.println("Response: " + body);
-  deserializeJson(doc, body);
-  return doc['data']['messageId'];
+
+  http.end();
+  return sessionId;
 }
 
-void postWavFile(String sessionId, File audioFile) {
-  uint32_t fileSize = audioFile.size();
-  WiFiClient client;
-  if (!client.connect(server, port)) {
-    Serial.println("Connection failed!");
+void uploadWavFile(String sessionId, const char *filePath) {
+  File audioFile = SD.open(filePath, FILE_READ);
+  if (!audioFile) {
+    Serial.println("Failed to open file for reading.");
     return;
   }
 
-  client.printf("POST /api/audio/esp32/stream/chunk/%s HTTP/1.1\r\n", sessionId.c_str());
-  client.printf("Host: %s\r\n", server);
-  client.print("Content-Type: audio/wav\r\n");
-  client.printf("Content-Length: %ld\r\n", fileSize);
-  client.print("Connection: close\r\n");
-  client.print("\r\n");
+  size_t fileSize = audioFile.size();
+  if (fileSize == 0) {
+    Serial.println("Audio file is empty.");
+    audioFile.close();
+    return;
+  }
 
-  // チャンク転送
-  const size_t bufSize = 1024;
-  uint8_t buf[bufSize];
+  const size_t bufferSize = 4096;  // 4KB chunk size
+  uint8_t *buffer = (uint8_t *)malloc(bufferSize);
+  if (!buffer) {
+    Serial.println("Failed to allocate memory for upload buffer");
+    audioFile.close();
+    return;
+  }
+
+  String url = "https://" + String(base) + "/api/audio/esp32/stream/chunk/" + sessionId;
+  Serial.println("Uploading WAV file in chunks to: " + url);
+
+  size_t bytesSent = 0;
   while (audioFile.available()) {
-    size_t n = audioFile.read(buf, bufSize);
-    client.write(buf, n);
+    size_t bytesToRead = audioFile.read(buffer, bufferSize);
+    if (bytesToRead == 0) {
+      break;  // End of file
+    }
+
+    WiFiClientSecure client;
+    client.setCACert(root_ca);
+    HTTPClient http;
+
+    http.begin(client, url);
+    http.addHeader("Content-Type", "audio/wav");
+
+    int httpCode = http.POST(buffer, bytesToRead);
+
+    if (httpCode > 0) {
+      bytesSent += bytesToRead;
+      Serial.printf("[HTTPS] Chunk upload... code: %d, Sent: %d / %d bytes\n", httpCode, bytesSent, fileSize);
+    } else {
+      Serial.printf("[HTTPS] Chunk upload... failed, error: %s\n", http.errorToString(httpCode).c_str());
+      http.end();
+      break;  // Stop on error
+    }
+    http.end();
   }
 
+  free(buffer);
   audioFile.close();
-
-  // レスポンスを確認
-  while (client.connected()) {
-    String line = client.readStringUntil('\n');
-    Serial.println(line);
-  }
+  Serial.println("Finished sending all chunks.");
 }
 
 void finalizeStreaming(String sessionId) {
-  WiFiClient client;
-  if (!client.connect(server, port)) {
-    Serial.println("Connection failed!");
+  if (sessionId.isEmpty()) {
+    Serial.println("Session ID is empty, cannot finalize.");
     return;
   }
 
-  client.printf("POST /api/audio/esp32/stream/finalize/%s HTTP/1.1\r\n", sessionId.c_str());
-  client.printf("Host: %s\r\n", server);
-  client.print("Content-Type: audio/wav\r\n");
-  client.print("Connection: close\r\n");
-  client.print("\r\n");
+  WiFiClientSecure client;
+  client.setCACert(root_ca);
+  HTTPClient http;
 
-  // レスポンスを確認
-  while (client.connected()) {
-    String line = client.readStringUntil('\n');
-    Serial.println(line);
+  String url = "https://" + String(base) + "/api/audio/esp32/stream/finalize/" + sessionId;
+  Serial.println("Finalizing stream: " + url);
+
+  http.begin(client, url);
+  int httpCode = http.POST("");  // POST with empty body
+
+  if (httpCode > 0) {
+    Serial.printf("[HTTPS] Finalize... code: %d\n", httpCode);
+    String payload = http.getString();
+    Serial.println("Response: " + payload);
+  } else {
+    Serial.printf("[HTTPS] Finalize... failed, error: %s\n", http.errorToString(httpCode).c_str());
   }
+
+  http.end();
+}
+
+String readMentorIdFromNFC() {
+  // Look for new cards
+  if (!mfrc522.PICC_IsNewCardPresent()) {
+    return "";
+  }
+
+  // Select one of the cards
+  if (!mfrc522.PICC_ReadCardSerial()) {
+    return "";
+  }
+
+  // The UID is now in mfrc522.uid.uidByte.
+  // Convert the UID to a string to use as mentorId.
+  String mentorId = "";
+  for (byte i = 0; i < mfrc522.uid.size; i++) {
+    mentorId.concat(String(mfrc522.uid.uidByte[i] < 0x10 ? "0" : ""));
+    mentorId.concat(String(mfrc522.uid.uidByte[i], HEX));
+  }
+  mentorId.toUpperCase();
+
+  // Halt the card
+  mfrc522.PICC_HaltA();
+
+  return mentorId;
 }
 
 void setup() {
@@ -239,19 +335,21 @@ void setup() {
     ;
 
   pinMode(BUTTON_PIN, INPUT);
-  SPI.begin(SPI_SCK_PIN, SPI_MISO_PIN, SPI_MOSI_PIN);
+  pinMode(WHITE_PIN, OUTPUT);
+  pinMode(RED_PIN, OUTPUT);
+  pinMode(GREEN_PIN, OUTPUT);
 
-  init_nfc();
-
-  delay(1000);
-
-  init_i2s();
-  init_sd();
+  SPI.begin(SPI_SCK_PIN, SPI_MISO_PIN, SPI_MOSI_PIN, NFC_SDA_PIN);
+  hspi.begin(HSPI_SCK_PIN, HSPI_MISO_PIN, HSPI_MOSI_PIN, SD_CS_PIN);
 
   // センサーの後じゃないと、電力の問題で初期化が完了しない
   init_wifi();
   // mockでtagIdを設定
-  tagId = "7B126D05";
+  // tagId = "7B126D05";
+
+  init_i2s();
+  init_nfc();
+  init_sd();
 
   Serial.println("Setup complete. Press and hold the button to record.");
 }
@@ -266,15 +364,17 @@ void loop() {
     total_bytes_recorded = 0;
 
     Serial.println("Starting recording...");
+    startBlinking(WHITE_PIN, 0, 300);
+
+    mfrc522.PCD_SoftPowerDown();
 
     // Open file for writing
     uuid.generate();
-    char filePath[50];  // Allocate a buffer for the file path
-    strcpy(filePath, "/");
-    strcat(filePath, uuid.toCharArray());
-    strcat(filePath, ".wav");
-    Serial.printf("Creating file: %s\n", filePath);  // Add log to check the generated path
-    recording_file = SD.open(filePath, FILE_WRITE);
+    strcpy(current_file_path, "/");
+    strcat(current_file_path, uuid.toCharArray());
+    strcat(current_file_path, ".wav");
+    Serial.printf("Creating file: %s\n", current_file_path);
+    recording_file = SD.open(current_file_path, FILE_WRITE);
     if (!recording_file) {
       Serial.println("Failed to open file for writing.");
       is_recording = false;  // Abort
@@ -304,30 +404,47 @@ void loop() {
   if (!button_pressed && is_recording) {
     is_recording = false;
     Serial.printf("Recording complete. Total bytes recorded: %u\n", total_bytes_recorded);
+    stopBlinking(WHITE_PIN);
 
     // Update the WAV header with the correct file sizes
     updateWavHeader(recording_file, total_bytes_recorded);
-
     recording_file.close();
     Serial.println("File closed. Recording saved.");
-    listDir(SD, "/", 0);
 
-    String sessionId = postMentorID(tagId);
-    postWavFile(sessionId, recording_file);
-    finalizeStreaming(sessionId);
+    digitalWrite(GREEN_PIN, HIGH);
+    if (WiFi.status() == WL_CONNECTED) {
+      String sessionId = startStreaming(tagId);
+      if (!sessionId.isEmpty()) {
+        uploadWavFile(sessionId, current_file_path);
+        finalizeStreaming(sessionId);
+        startBlinking(GREEN_PIN, 2000, 50);
+      } else {
+        digitalWrite(GREEN_PIN, LOW);
+        startBlinking(RED_PIN, 2000, 200);
+        Serial.println("Failed to get session ID. Upload aborted.");
+      }
+    } else {
+      digitalWrite(GREEN_PIN, LOW);
+      startBlinking(RED_PIN, 2000, 200);
+      Serial.println("WiFi not connected. Skipping upload.");
+    }
+    digitalWrite(WHITE_PIN, HIGH);
+    mfrc522.PCD_SoftPowerUp();
     tagId = "";
+    Serial.println("Let's restart!");
   }
 
   if (!button_pressed && !is_recording) {
-    if (!mfrc522.PICC_IsNewCardPresent()) return;
-    if (!mfrc522.PICC_ReadCardSerial()) return;
-
-    for (byte i = 0; i < mfrc522.uid.size; i++) {
-      if (mfrc522.uid.uidByte[i] < 0x10) tagId += "0"; 
-      tagId += String(mfrc522.uid.uidByte[i], HEX);
+    String newMentorId = readMentorIdFromNFC();
+    if (!newMentorId.isEmpty()) {
+      digitalWrite(WHITE_PIN, LOW);
+      startBlinking(GREEN_PIN, 3000, 500);
+      tagId = newMentorId == "7B126D05" ? "1" : "2";
+      Serial.println("Mentor ID " + tagId + " is ready. Press and hold the button to record.");
     }
   }
 }
+
 
 // Writes a basic 44-byte WAV header to the file
 void writeWavHeader(File file, int sampleRate, int bitsPerSample, int channels) {
@@ -418,4 +535,79 @@ void listDir(fs::FS &fs, const char *dirname, uint8_t levels) {
     }
     file = root.openNextFile();
   }
+}
+
+void ledBlinkTask(void *pvParameters) {
+  BlinkParams *params = (BlinkParams *)pvParameters;
+  int ledPin = params->pin;
+  uint32_t duration = params->duration_ms;
+  int delay_ms = params->delay_ms / portTICK_PERIOD_MS;
+
+  // メモリ解放
+  delete params;
+
+  pinMode(ledPin, OUTPUT);
+
+  uint32_t startTime = millis();
+  Serial.printf("Task started for pin %d, duration %d ms.\n", ledPin, duration);
+
+  // 指定された時間が経過するまでループ
+  while (millis() - startTime < duration) {
+    digitalWrite(ledPin, HIGH);
+    vTaskDelay(delay_ms);
+    digitalWrite(ledPin, LOW);
+    vTaskDelay(delay_ms);
+  }
+
+  digitalWrite(ledPin, LOW);
+  Serial.printf("Task for pin %d finished. Deleting task.\n", ledPin);
+
+  vTaskDelete(NULL);  // タスク自身を削除
+}
+
+void ledContinuouBlinkTask(void *pvParameters) {
+  BlinkParams *params = (BlinkParams *)pvParameters;
+  int ledPin = params->pin;
+  int delay_ms = params->delay_ms / portTICK_PERIOD_MS;
+
+  // メモリ解放
+  delete params;
+
+  pinMode(ledPin, OUTPUT);
+
+  // 指定された時間が経過するまでループ
+  while (1) {
+    digitalWrite(ledPin, HIGH);
+    vTaskDelay(delay_ms);
+    digitalWrite(ledPin, LOW);
+    vTaskDelay(delay_ms);
+  }
+}
+
+void startBlinking(int pin, uint32_t duration_ms, int delay_ms) {
+  BlinkParams *params = new BlinkParams{ pin, duration_ms, delay_ms };
+
+  if (duration_ms == 0) {
+    xTaskCreate(
+      ledContinuouBlinkTask,
+      "LED Continuou Blink Task",
+      2048,
+      params,
+      1,
+      &blinkTaskHandle);
+  } else {
+    xTaskCreate(
+      ledBlinkTask,
+      "LED Blink Task",
+      2048,
+      params,
+      1,
+      NULL);
+  }
+}
+
+void stopBlinking(int pin) {
+  digitalWrite(pin, LOW);
+  vTaskDelete(blinkTaskHandle);
+  blinkTaskHandle = NULL;
 }
