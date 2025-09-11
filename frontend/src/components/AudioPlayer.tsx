@@ -109,11 +109,11 @@ export default function AudioPlayer({ message, apiUrl }: AudioPlayerProps) {
 
   return (
     <div style={{
-      backgroundColor: 'white',
+      backgroundColor: 'var(--card)',
       borderRadius: '12px',
       padding: '24px',
       marginBottom: '16px',
-      border: '1px solid #e2e8f0',
+      border: '1px solid var(--border)',
       boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)'
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '16px' }}>
@@ -124,8 +124,8 @@ export default function AudioPlayer({ message, apiUrl }: AudioPlayerProps) {
             height: '48px',
             borderRadius: '12px',
             border: 'none',
-            backgroundColor: '#3b82f6',
-            color: 'white',
+            backgroundColor: 'var(--primary)',
+            color: 'var(--primary-foreground)',
             fontSize: '18px',
             cursor: 'pointer',
             display: 'flex',
@@ -134,10 +134,10 @@ export default function AudioPlayer({ message, apiUrl }: AudioPlayerProps) {
             transition: 'all 0.2s'
           }}
           onMouseEnter={(e) => {
-            e.currentTarget.style.backgroundColor = '#2563eb'
+            e.currentTarget.style.backgroundColor = 'var(--primary)'
           }}
           onMouseLeave={(e) => {
-            e.currentTarget.style.backgroundColor = '#3b82f6'
+            e.currentTarget.style.backgroundColor = 'var(--primary)'
           }}
         >
           {isPlaying ? '⏸️' : '▶️'}
@@ -145,7 +145,7 @@ export default function AudioPlayer({ message, apiUrl }: AudioPlayerProps) {
 
         <div style={{ flex: 1 }}>
           <div style={{
-            backgroundColor: '#f1f5f9',
+            backgroundColor: 'var(--secondary)',
             height: '8px',
             borderRadius: '4px',
             position: 'relative',
@@ -154,7 +154,7 @@ export default function AudioPlayer({ message, apiUrl }: AudioPlayerProps) {
             onClick={handleSeek}
           >
             <div style={{
-              backgroundColor: '#3b82f6',
+              backgroundColor: 'var(--primary)',
               height: '100%',
               borderRadius: '4px',
               width: duration > 0 ? `${(currentTime / duration) * 100}%` : '0%',
@@ -166,7 +166,7 @@ export default function AudioPlayer({ message, apiUrl }: AudioPlayerProps) {
             display: 'flex',
             justifyContent: 'space-between',
             fontSize: '12px',
-            color: '#64748b',
+            color: 'var(--muted)',
             marginTop: '8px',
             fontWeight: '500'
           }}>
@@ -180,7 +180,7 @@ export default function AudioPlayer({ message, apiUrl }: AudioPlayerProps) {
         {message.sender_info && (
           <span style={{
             fontSize: '14px',
-            color: '#374151',
+            color: 'var(--foreground)',
             fontWeight: '500'
           }}>
             from {message.sender_info}
@@ -188,7 +188,7 @@ export default function AudioPlayer({ message, apiUrl }: AudioPlayerProps) {
         )}
         <span style={{
           fontSize: '12px',
-          color: '#64748b'
+          color: 'var(--muted)'
         }}>
           {message.recorded_at && new Date(message.recorded_at).toLocaleString('ja-JP')}
         </span>

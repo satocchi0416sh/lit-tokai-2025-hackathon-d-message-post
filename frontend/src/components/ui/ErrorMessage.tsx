@@ -9,14 +9,14 @@ export default function ErrorMessage({ message, onRetry }: ErrorProps) {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: "#f8fafc",
+        backgroundColor: "var(--background)",
       }}
     >
       <div style={{ textAlign: "center", maxWidth: "400px", padding: "20px" }}>
         <div style={{ fontSize: "48px", marginBottom: "16px" }}>😵</div>
         <h2
           style={{
-            color: "#1e293b",
+            color: "var(--foreground)",
             fontSize: "20px",
             fontWeight: "600",
             marginBottom: "8px",
@@ -26,7 +26,7 @@ export default function ErrorMessage({ message, onRetry }: ErrorProps) {
         </h2>
         <p
           style={{
-            color: "#64748b",
+            color: "var(--muted)",
             fontSize: "14px",
             marginBottom: "20px",
             lineHeight: "1.5",

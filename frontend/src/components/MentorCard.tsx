@@ -10,10 +10,10 @@ export default function MentorCard({ mentor, messageCount }: MentorCardProps) {
   return (
     <Link href={`/mentors/${mentor.id}`} style={{ textDecoration: 'none' }}>
       <div style={{
-        backgroundColor: 'white',
+        backgroundColor: 'var(--card)',
         borderRadius: '12px',
         padding: '28px',
-        border: '1px solid #e2e8f0',
+        border: '1px solid var(--border)',
         boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)',
         transition: 'all 0.2s ease',
         cursor: 'pointer',
@@ -33,7 +33,7 @@ export default function MentorCard({ mentor, messageCount }: MentorCardProps) {
             width: '60px',
             height: '60px',
             borderRadius: '12px',
-            backgroundColor: mentor.photo_url ? 'transparent' : '#f1f5f9',
+            backgroundColor: mentor.photo_url ? 'transparent' : 'var(--secondary)',
             backgroundImage: mentor.photo_url ? `url(${mentor.photo_url})` : 'none',
             backgroundSize: 'cover',
             backgroundPosition: 'center',
@@ -42,7 +42,7 @@ export default function MentorCard({ mentor, messageCount }: MentorCardProps) {
             justifyContent: 'center',
             fontSize: '20px',
             fontWeight: '600',
-            color: '#64748b',
+            color: 'var(--muted)',
             marginRight: '16px'
           }}>
             {!mentor.photo_url && mentor.name.charAt(0)}
@@ -52,14 +52,14 @@ export default function MentorCard({ mentor, messageCount }: MentorCardProps) {
             <h3 style={{ 
               fontSize: '20px', 
               fontWeight: '600',
-              color: '#1e293b',
+              color: 'var(--foreground)',
               marginBottom: '4px',
               lineHeight: '1.2'
             }}>
               {mentor.name}
             </h3>
             
-            <div style={{ fontSize: '14px', color: '#64748b' }}>
+            <div style={{ fontSize: '14px', color: 'var(--muted)' }}>
               {mentor.course && <div>{mentor.course}</div>}
               <div style={{ color: '#059669', fontSize: '12px', marginTop: '2px' }}>2026年卒業予定</div>
             </div>
@@ -71,9 +71,9 @@ export default function MentorCard({ mentor, messageCount }: MentorCardProps) {
           alignItems: 'center',
           gap: '8px',
           padding: '12px 16px',
-          backgroundColor: messageCount > 0 ? '#f0f9ff' : '#f8fafc',
+          backgroundColor: messageCount > 0 ? 'var(--accent)' : 'var(--secondary)',
           borderRadius: '8px',
-          border: `1px solid ${messageCount > 0 ? '#e0f2fe' : '#e2e8f0'}`
+          border: `1px solid var(--border)`
         }}>
           <div style={{ fontSize: '18px' }}>
             {messageCount > 0 ? '💌' : '📭'}
@@ -81,7 +81,7 @@ export default function MentorCard({ mentor, messageCount }: MentorCardProps) {
           <span style={{
             fontSize: '14px',
             fontWeight: '500',
-            color: messageCount > 0 ? '#0369a1' : '#64748b'
+            color: messageCount > 0 ? 'var(--primary)' : 'var(--muted)'
           }}>
             {messageCount || 0} 件のメッセージ
           </span>

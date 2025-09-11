@@ -13,7 +13,7 @@ export default function MessageList({
 }: MessageListProps) {
   if (isLoading) {
     return (
-      <div style={{ padding: '40px', textAlign: 'center', color: '#64748b' }}>
+      <div style={{ padding: '40px', textAlign: 'center', color: 'var(--muted)' }}>
         読み込み中...
       </div>
     )
@@ -21,7 +21,7 @@ export default function MessageList({
 
   if (messages.length === 0) {
     return (
-      <div style={{ padding: '40px', textAlign: 'center', color: '#64748b' }}>
+      <div style={{ padding: '40px', textAlign: 'center', color: 'var(--muted)' }}>
         メッセージがありません
       </div>
     )
@@ -34,7 +34,7 @@ export default function MessageList({
           key={message.id}
           style={{
             padding: '20px 24px',
-            borderBottom: index === messages.length - 1 ? 'none' : '1px solid #f1f5f9',
+            borderBottom: index === messages.length - 1 ? 'none' : '1px solid var(--border)',
             display: 'flex',
             alignItems: 'center',
             gap: '16px'
@@ -50,7 +50,7 @@ export default function MessageList({
               <h3 style={{ 
                 fontSize: '16px', 
                 fontWeight: '600', 
-                color: '#1e293b',
+                color: 'var(--foreground)',
                 margin: 0
               }}>
                 {message.original_filename || 'Unknown file'}
@@ -58,7 +58,7 @@ export default function MessageList({
               {message.mentor && (
                 <span style={{
                   backgroundColor: '#dbeafe',
-                  color: '#1d4ed8',
+                  color: 'var(--primary)',
                   padding: '2px 8px',
                   borderRadius: '12px',
                   fontSize: '12px',
@@ -73,7 +73,7 @@ export default function MessageList({
               display: 'flex', 
               alignItems: 'center', 
               gap: '16px', 
-              color: '#64748b', 
+              color: 'var(--muted)', 
               fontSize: '14px' 
             }}>
               <span>

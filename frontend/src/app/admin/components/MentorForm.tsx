@@ -51,17 +51,17 @@ export default function MentorForm({
 
   return (
     <div style={{
-      backgroundColor: 'white',
+      backgroundColor: 'var(--card)',
       borderRadius: '12px',
       padding: '32px',
       boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)',
       marginBottom: '32px',
-      border: '1px solid #e2e8f0'
+      border: '1px solid var(--border)'
     }}>
       <h2 style={{ 
         fontSize: '20px', 
         fontWeight: '600',
-        color: '#1e293b',
+        color: 'var(--foreground)',
         marginBottom: '24px'
       }}>
         {editingMentor ? 'メンター情報を編集' : '新しいメンターを登録'}
@@ -78,7 +78,7 @@ export default function MentorForm({
               display: 'block', 
               fontSize: '14px', 
               fontWeight: '500', 
-              color: '#374151', 
+              color: 'var(--foreground)', 
               marginBottom: '6px' 
             }}>
               名前 *
@@ -106,7 +106,7 @@ export default function MentorForm({
               display: 'block', 
               fontSize: '14px', 
               fontWeight: '500', 
-              color: '#374151', 
+              color: 'var(--foreground)', 
               marginBottom: '6px' 
             }}>
               コース
@@ -134,7 +134,7 @@ export default function MentorForm({
               display: 'block', 
               fontSize: '14px', 
               fontWeight: '500', 
-              color: '#374151', 
+              color: 'var(--foreground)', 
               marginBottom: '6px' 
             }}>
               写真URL
