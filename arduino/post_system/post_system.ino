@@ -75,26 +75,17 @@ const char *base = "api-message-post.harutiro.net";
 
 const char *root_ca = \
   "-----BEGIN CERTIFICATE-----\n" \
-  "MIIDqDCCA06gAwIBAgIQPQ60g5KTtvYTkjvjRyUGfTAKBggqhkjOPQQDAjA7MQsw" \
-  "CQYDVQQGEwJVUzEeMBwGA1UEChMVR29vZ2xlIFRydXN0IFNlcnZpY2VzMQwwCgYD" \
-  "VQQDEwNXRTEwHhcNMjUwOTAxMTM1MDQ1WhcNMjUxMTMwMTQ0NzUzWjAXMRUwEwYD" \
-  "VQQDEwxoYXJ1dGlyby5uZXQwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAQHodB0" \
-  "958u9huUGYnhU9td4kYRnLtkDn4fnjm69cyEFcC4qEZY6nOZMfdTdXsMVRxHeqOO" \
-  "Bw5s/6aUyKpOHx8zo4ICVjCCAlIwDgYDVR0PAQH/BAQDAgeAMBMGA1UdJQQMMAoG" \
-  "CCsGAQUFBwMBMAwGA1UdEwEB/wQCMAAwHQYDVR0OBBYEFOgigDJlYTdTjTiAIVwS" \
-  "FNkgY+j+MB8GA1UdIwQYMBaAFJB3kjVnxP+ozKnme9mAeXvMk/k4MF4GCCsGAQUF" \
-  "BwEBBFIwUDAnBggrBgEFBQcwAYYbaHR0cDovL28ucGtpLmdvb2cvcy93ZTEvUFE0" \
-  "MCUGCCsGAQUFBzAChhlodHRwOi8vaS5wa2kuZ29vZy93ZTEuY3J0MCcGA1UdEQQg" \
-  "MB6CDGhhcnV0aXJvLm5ldIIOKi5oYXJ1dGlyby5uZXQwEwYDVR0gBAwwCjAIBgZn" \
-  "gQwBAgEwNgYDVR0fBC8wLTAroCmgJ4YlaHR0cDovL2MucGtpLmdvb2cvd2UxL2ti" \
-  "NnhXei1UY3RZLmNybDCCAQUGCisGAQQB1nkCBAIEgfYEgfMA8QB3AN3cyjSV1+EW" \
-  "BeeVMvrHn/g9HFDf2wA6FBJ2Ciysu8gqAAABmQXCVnUAAAQDAEgwRgIhAJyPlWV7" \
-  "W7JP8Md/+X2wj6npElfKz1XMzuMzw5w8oH0QAiEA0xTJysO5jA1F3PofeM3X133P" \
-  "NUBgAIwYnbofz8kA9S8AdgAaBP9J0FQdQK/2oMO/8djEZy9O7O4jQGiYaxdALtyJ" \
-  "fQAAAZkFwlddAAAEAwBHMEUCIQDM/gM0I4I4R+XK2331iz9mC1BTbHef4n6A01af" \
-  "FWVMJwIgNpLGF7CrPOAPQouJTeMLWqYew5Xs72r7SkIlXHc0ucwwCgYIKoZIzj0E" \
-  "AwIDSAAwRQIgTLbm8bVye5WxL8k2oZfTGbPxKV0fcn+KvrEmuoAEutcCIQDTrm7v" \
-  "St9oQop2kKGklJxyEptC41iR96eqmJH6j4nQeg\n" \
+  "MIICCTCCAY6gAwIBAgINAgPlwGjvYxqccpBQUjAKBggqhkjOPQQDAzBHMQswCQYD\n" \
+  "VQQGEwJVUzEiMCAGA1UEChMZR29vZ2xlIFRydXN0IFNlcnZpY2VzIExMQzEUMBIG\n" \
+  "A1UEAxMLR1RTIFJvb3QgUjQwHhcNMTYwNjIyMDAwMDAwWhcNMzYwNjIyMDAwMDAw\n" \
+  "WjBHMQswCQYDVQQGEwJVUzEiMCAGA1UEChMZR29vZ2xlIFRydXN0IFNlcnZpY2Vz\n" \
+  "IExMQzEUMBIGA1UEAxMLR1RTIFJvb3QgUjQwdjAQBgcqhkjOPQIBBgUrgQQAIgNi\n" \
+  "AATzdHOnaItgrkO4NcWBMHtLSZ37wWHO5t5GvWvVYRg1rkDdc/eJkTBa6zzuhXyi\n" \
+  "QHY7qca4R9gq55KRanPpsXI5nymfopjTX15YhmUPoYRlBtHci8nHc8iMai/lxKvR\n" \
+  "HYqjQjBAMA4GA1UdDwEB/wQEAwIBhjAPBgNVHRMBAf8EBTADAQH/MB0GA1UdDgQW\n" \
+  "BBSATNbrdP9JNqPV2Py1PsVq8JQdjDAKBggqhkjOPQQDAwNpADBmAjEA6ED/g94D\n" \
+  "9J+uHXqnLrmvT/aDHQ4thQEd0dlq7A/Cr8deVl5c1RxYIigL9zC2L7F8AjEA8GE8\n" \
+  "p/SgguMh1YQdc4acLa/KNJvxn7kjNuK8YAOdgLOaVsjh4rsUecrNIdSUtUlD\n" \
   "-----END CERTIFICATE-----\n";
 
 // Function Prototypes
@@ -180,6 +171,7 @@ void init_wifi() {
 }
 
 String startStreaming(String mentorId) {
+  //WiFiClient client;
   WiFiClientSecure client;
   client.setCACert(root_ca);
 
@@ -191,6 +183,7 @@ String startStreaming(String mentorId) {
     return "";
   }
 
+  // String url = "http://10.237.39.242:3001/api/audio/esp32/stream/start?mentor_id=" + mentorId;  
   String url = "https://" + String(base) + "/api/audio/esp32/stream/start?mentor_id=" + mentorId;
   Serial.println("Starting stream with URL: " + url);
 
@@ -241,6 +234,7 @@ void uploadWavFile(String sessionId, const char *filePath) {
     return;
   }
 
+  //String url = "http://10.237.39.242:3001/api/audio/esp32/stream/chunk/" + sessionId;
   String url = "https://" + String(base) + "/api/audio/esp32/stream/chunk/" + sessionId;
   Serial.println("Uploading WAV file in chunks to: " + url);
 
@@ -251,6 +245,7 @@ void uploadWavFile(String sessionId, const char *filePath) {
       break;  // End of file
     }
 
+    // WiFiClient client;
     WiFiClientSecure client;
     client.setCACert(root_ca);
     HTTPClient http;
@@ -282,10 +277,12 @@ void finalizeStreaming(String sessionId) {
     return;
   }
 
+  // WiFiClient client;
   WiFiClientSecure client;
   client.setCACert(root_ca);
   HTTPClient http;
 
+  // String url = "http://10.237.39.242:3001/api/audio/esp32/stream/finalize/" + sessionId;
   String url = "https://" + String(base) + "/api/audio/esp32/stream/finalize/" + sessionId;
   Serial.println("Finalizing stream: " + url);
 
