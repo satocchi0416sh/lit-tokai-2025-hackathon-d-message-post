@@ -109,11 +109,11 @@ export default function AudioPlayer({ message, apiUrl }: AudioPlayerProps) {
 
   return (
     <div style={{
-      backgroundColor: 'white',
+      backgroundColor: 'var(--card)',
       borderRadius: '12px',
       padding: '24px',
       marginBottom: '16px',
-      border: '1px solid #e2e8f0',
+      border: '1px solid var(--border)',
       boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)'
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '16px' }}>
@@ -125,7 +125,7 @@ export default function AudioPlayer({ message, apiUrl }: AudioPlayerProps) {
             borderRadius: '12px',
             border: 'none',
             backgroundColor: 'var(--primary)',
-            color: 'white',
+            color: 'var(--primary-foreground)',
             fontSize: '18px',
             cursor: 'pointer',
             display: 'flex',

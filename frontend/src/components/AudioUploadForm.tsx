@@ -86,7 +86,7 @@ export default function AudioUploadForm({
             fontSize: '14px',
             fontWeight: '500',
             cursor: 'pointer',
-            backgroundColor: uploadMethod === 'streaming' ? 'white' : 'transparent',
+            backgroundColor: uploadMethod === 'streaming' ? 'var(--card)' : 'transparent',
             color: uploadMethod === 'streaming' ? 'var(--foreground)' : 'var(--muted)',
             boxShadow: uploadMethod === 'streaming' ? '0 1px 2px rgba(0, 0, 0, 0.05)' : 'none'
           }}
@@ -103,7 +103,7 @@ export default function AudioUploadForm({
             fontSize: '14px',
             fontWeight: '500',
             cursor: 'pointer',
-            backgroundColor: uploadMethod === 'file' ? 'white' : 'transparent',
+            backgroundColor: uploadMethod === 'file' ? 'var(--card)' : 'transparent',
             color: uploadMethod === 'file' ? 'var(--foreground)' : 'var(--muted)',
             boxShadow: uploadMethod === 'file' ? '0 1px 2px rgba(0, 0, 0, 0.05)' : 'none'
           }}
@@ -136,10 +136,11 @@ export default function AudioUploadForm({
             style={{
               width: '100%',
               padding: '12px',
-              border: '1px solid #d1d5db',
+              border: '1px solid var(--border)',
               borderRadius: '8px',
               fontSize: '14px',
-              backgroundColor: 'white',
+              backgroundColor: 'var(--card)',
+              color: 'var(--foreground)',
               cursor: uploading ? 'not-allowed' : 'pointer'
             }}
           />
@@ -181,8 +182,8 @@ export default function AudioUploadForm({
         style={{
           marginTop: '16px',
           backgroundColor: 'transparent',
-          color: '#64748b',
-          border: '1px solid #d1d5db',
+          color: 'var(--muted)',
+          border: '1px solid var(--border)',
           borderRadius: '6px',
           padding: '8px 16px',
           fontSize: '12px',
