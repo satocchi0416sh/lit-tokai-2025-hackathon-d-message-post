@@ -15,7 +15,7 @@ export default function MentorList({
 }: MentorListProps) {
   if (isLoading) {
     return (
-      <div style={{ padding: '40px', textAlign: 'center', color: '#64748b' }}>
+      <div style={{ padding: '40px', textAlign: 'center', color: 'var(--muted)' }}>
         読み込み中...
       </div>
     )
@@ -33,7 +33,7 @@ export default function MentorList({
 
   if (mentors.length === 0) {
     return (
-      <div style={{ padding: '40px', textAlign: 'center', color: '#64748b' }}>
+      <div style={{ padding: '40px', textAlign: 'center', color: 'var(--muted)' }}>
         まだメンターが登録されていません
       </div>
     )
@@ -46,7 +46,7 @@ export default function MentorList({
           key={mentor.id}
           style={{
             padding: '20px 24px',
-            borderBottom: index === mentors.length - 1 ? 'none' : '1px solid #f1f5f9',
+            borderBottom: index === mentors.length - 1 ? 'none' : '1px solid var(--border)',
             display: 'flex',
             alignItems: 'center',
             gap: '16px'
@@ -56,7 +56,7 @@ export default function MentorList({
             width: '50px',
             height: '50px',
             borderRadius: '8px',
-            backgroundColor: mentor.photo_url ? 'transparent' : '#e2e8f0',
+            backgroundColor: mentor.photo_url ? 'transparent' : 'var(--secondary)',
             backgroundImage: mentor.photo_url ? `url(${mentor.photo_url})` : 'none',
             backgroundSize: 'cover',
             backgroundPosition: 'center',
@@ -65,7 +65,7 @@ export default function MentorList({
             justifyContent: 'center',
             fontSize: '18px',
             fontWeight: '600',
-            color: '#64748b'
+            color: 'var(--muted)'
           }}>
             {!mentor.photo_url && mentor.name.charAt(0)}
           </div>
@@ -74,12 +74,12 @@ export default function MentorList({
             <h3 style={{ 
               fontSize: '16px', 
               fontWeight: '600', 
-              color: '#1e293b',
+              color: 'var(--foreground)',
               margin: '0 0 4px 0'
             }}>
               {mentor.name}
             </h3>
-            <div style={{ fontSize: '14px', color: '#64748b' }}>
+            <div style={{ fontSize: '14px', color: 'var(--muted)' }}>
               {mentor.course && <span>{mentor.course}</span>}
               <span style={{ marginLeft: '12px', fontSize: '12px', color: '#059669' }}>
                 2026年卒業予定

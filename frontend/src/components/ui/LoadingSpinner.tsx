@@ -10,7 +10,7 @@ export default function LoadingSpinner({
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: "#f8fafc",
+        backgroundColor: "var(--background)",
       }}
     >
       <div style={{ textAlign: "center" }}>
@@ -18,8 +18,8 @@ export default function LoadingSpinner({
           style={{
             width: "32px",
             height: "32px",
-            border: "3px solid #e2e8f0",
-            borderTop: "3px solid #3b82f6",
+            border: "3px solid var(--border)",
+            borderTop: "3px solid var(--primary)",
             borderRadius: "50%",
             animation: "spin 1s linear infinite",
             margin: "0 auto 16px",
@@ -27,7 +27,7 @@ export default function LoadingSpinner({
         ></div>
         <div
           style={{
-            color: "#64748b",
+            color: "var(--muted)",
             fontSize: "18px",
           }}
         >
