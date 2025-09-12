@@ -109,56 +109,68 @@ export default function AudioPlayer({ message, apiUrl }: AudioPlayerProps) {
 
   return (
     <div style={{
-      backgroundColor: 'var(--card)',
+      backgroundColor: 'transparent',
       borderRadius: '12px',
-      padding: '24px',
-      marginBottom: '16px',
-      border: '1px solid var(--border)',
-      boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)'
-    }}>
+      padding: '16px',
+      marginBottom: '0',
+      border: 'none',
+      position: 'relative',
+      overflow: 'hidden'
+    }}
+    className="handwritten-text"
+    >
       <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '16px' }}>
         <button
           onClick={togglePlay}
           style={{
-            width: '48px',
-            height: '48px',
-            borderRadius: '12px',
-            border: 'none',
-            backgroundColor: 'var(--primary)',
-            color: 'var(--primary-foreground)',
+            width: '50px',
+            height: '50px',
+            borderRadius: '50%',
+            border: '3px solid rgba(139, 115, 85, 0.3)',
+            backgroundColor: 'rgba(255, 255, 255, 0.9)',
+            color: 'var(--foreground)',
             fontSize: '18px',
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            transition: 'all 0.2s'
+            transition: 'all 0.3s ease',
+            boxShadow: '0 4px 8px rgba(0, 0, 0, 0.15)',
+            transform: 'rotate(-2deg)'
           }}
           onMouseEnter={(e) => {
             e.currentTarget.style.backgroundColor = 'var(--primary)'
+            e.currentTarget.style.color = 'white'
+            e.currentTarget.style.transform = 'rotate(-2deg) scale(1.1)'
           }}
           onMouseLeave={(e) => {
-            e.currentTarget.style.backgroundColor = 'var(--primary)'
+            e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.9)'
+            e.currentTarget.style.color = 'var(--foreground)'
+            e.currentTarget.style.transform = 'rotate(-2deg) scale(1)'
           }}
         >
           {isPlaying ? '⏸️' : '▶️'}
         </button>
 
-        <div style={{ flex: 1 }}>
+        <div style={{ flex: 1, transform: 'rotate(0.5deg)' }}>
           <div style={{
-            backgroundColor: 'var(--secondary)',
-            height: '8px',
-            borderRadius: '4px',
+            backgroundColor: 'rgba(139, 115, 85, 0.2)',
+            height: '10px',
+            borderRadius: '20px',
             position: 'relative',
-            cursor: duration > 0 ? 'pointer' : 'default'
+            cursor: duration > 0 ? 'pointer' : 'default',
+            border: '2px solid rgba(255, 255, 255, 0.5)',
+            boxShadow: 'inset 0 2px 4px rgba(0, 0, 0, 0.1)'
           }}
             onClick={handleSeek}
           >
             <div style={{
               backgroundColor: 'var(--primary)',
               height: '100%',
-              borderRadius: '4px',
+              borderRadius: '20px',
               width: duration > 0 ? `${(currentTime / duration) * 100}%` : '0%',
-              transition: 'width 0.1s ease'
+              transition: 'width 0.1s ease',
+              boxShadow: '0 2px 4px rgba(0, 0, 0, 0.2)'
             }} />
           </div>
 
@@ -176,20 +188,33 @@ export default function AudioPlayer({ message, apiUrl }: AudioPlayerProps) {
         </div>
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div style={{ 
+        display: 'flex', 
+        justifyContent: 'space-between', 
+        alignItems: 'center',
+        transform: 'rotate(-0.3deg)'
+      }}>
         {message.sender_info && (
           <span style={{
             fontSize: '14px',
             color: 'var(--foreground)',
-            fontWeight: '500'
-          }}>
+            fontWeight: '600',
+            backgroundColor: 'rgba(255, 255, 255, 0.7)',
+            padding: '4px 12px',
+            borderRadius: '12px',
+            border: '1px solid rgba(139, 115, 85, 0.2)'
+          }} className="handwritten-text">
             from {message.sender_info}
           </span>
         )}
         <span style={{
-          fontSize: '12px',
-          color: 'var(--muted)'
-        }}>
+          fontSize: '11px',
+          color: 'var(--muted)',
+          backgroundColor: 'rgba(255, 255, 255, 0.5)',
+          padding: '2px 8px',
+          borderRadius: '8px',
+          transform: 'rotate(1deg)'
+        }} className="handwritten-text">
           {message.recorded_at && new Date(message.recorded_at).toLocaleString('ja-JP')}
         </span>
       </div>

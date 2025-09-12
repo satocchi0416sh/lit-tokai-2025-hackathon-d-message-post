@@ -1,13 +1,22 @@
 :root {
-  --background: #f8fafc;
-  --foreground: #1e293b;
-  --muted: #64748b;
+  /* Warm paper-like graduation board colors */
+  --background: #f5f1e8;
+  --paper-texture: #fbf8f1;
+  --foreground: #4a3429;
+  --muted: #8b7355;
   --card: #ffffff;
-  --border: #e2e8f0;
-  --primary: #6366f1;
-  --primary-foreground: #ffffff;
-  --secondary: #f1f5f9;
-  --accent: #e0e7ff;
+  --border: #e8dcc0;
+  --primary: #d4a574;
+  --primary-foreground: #4a3429;
+  --secondary: #f0e9d8;
+  --accent: #ede0c8;
+  
+  /* Message card colors */
+  --card-pink: #f8d7da;
+  --card-blue: #d1ecf1;
+  --card-mint: #d4edda;
+  --card-lavender: #e2d9f3;
+  --card-peach: #fff3cd;
   
   /* Extended color palette */
   --success: #22c55e;
@@ -33,15 +42,24 @@
 }
 
 [data-theme="dark"] {
-  --background: #0f172a;
-  --foreground: #f1f5f9;
-  --muted: #94a3b8;
-  --card: #1e293b;
-  --border: #334155;
-  --primary: #8b5cf6;
-  --primary-foreground: #ffffff;
-  --secondary: #334155;
-  --accent: #312e81;
+  /* Warm dark graduation board colors */
+  --background: #3d3526;
+  --paper-texture: #4a3f32;
+  --foreground: #f5f1e8;
+  --muted: #c2b596;
+  --card: #4a3f32;
+  --border: #6b5d4a;
+  --primary: #d4a574;
+  --primary-foreground: #f5f1e8;
+  --secondary: #5a4e3a;
+  --accent: #6b5d4a;
+  
+  /* Dark message card colors */
+  --card-pink: #5d4044;
+  --card-blue: #405559;
+  --card-mint: #445a47;
+  --card-lavender: #4d4456;
+  --card-peach: #5a5340;
   
   /* Extended color palette for dark theme */
   --success: #10b981;
@@ -70,6 +88,13 @@ body {
   background-color: var(--background);
   color: var(--foreground);
   transition: background-color 0.3s ease, color 0.3s ease;
+  font-family: 'Hiragino Kaku Gothic Pro', 'ヒラギノ角ゴ Pro W3', 'メイリオ', Meiryo, 'MS Pゴシック', sans-serif;
+  
+  /* Paper texture background */
+  background-image: 
+    radial-gradient(circle at 20% 50%, rgba(212, 165, 116, 0.05) 0%, transparent 2%),
+    radial-gradient(circle at 80% 20%, rgba(212, 165, 116, 0.05) 0%, transparent 2%),
+    radial-gradient(circle at 40% 80%, rgba(212, 165, 116, 0.03) 0%, transparent 2%);
 }
 
 @keyframes spin {
@@ -134,4 +159,65 @@ body {
 .card-hover:hover {
   transform: translateY(-2px);
   box-shadow: var(--shadow-lg);
+}
+
+/* Yosegaki (message board) specific animations */
+@keyframes messageStickFloat {
+  0%, 100% { 
+    transform: rotate(var(--rotation, 0deg)) translateY(0px);
+  }
+  50% { 
+    transform: rotate(var(--rotation, 0deg)) translateY(-3px);
+  }
+}
+
+@keyframes handWrittenAppear {
+  0% {
+    opacity: 0;
+    transform: scale(0.9) rotate(var(--rotation, 0deg));
+    filter: blur(1px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(var(--rotation, 0deg));
+    filter: blur(0px);
+  }
+}
+
+@keyframes congratulationsSparkle {
+  0% { opacity: 0.8; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.1); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes flowerPetalDrift {
+  0% {
+    transform: translateY(-10px) rotate(0deg);
+    opacity: 0.8;
+  }
+  100% {
+    transform: translateY(20px) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+/* Message card styles */
+.message-stick {
+  animation: messageStickFloat 4s ease-in-out infinite;
+  transition: all 0.3s ease;
+}
+
+.message-stick:hover {
+  transform: rotate(var(--rotation, 0deg)) translateY(-5px) scale(1.05);
+  z-index: 10;
+}
+
+.handwritten-text {
+  font-family: 'Comic Sans MS', cursive, sans-serif;
+  line-height: 1.6;
+  letter-spacing: 0.5px;
+}
+
+.congratulations-text {
+  animation: congratulationsSparkle 1.5s ease-out 0.5s both;
 }

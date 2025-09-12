@@ -13,7 +13,7 @@ export default function MentorDetail() {
   const params = useParams()
   const router = useRouter()
   const [showUploadForm, setShowUploadForm] = useState(false)
-  
+
   const { mentor, messages, loading, apiUrl, refetch } = useMentorDetail(params?.id as string)
 
   if (loading) {
@@ -30,125 +30,282 @@ export default function MentorDetail() {
   }
 
   return (
-    <div style={{ 
-      minHeight: '100vh', 
-      backgroundColor: 'var(--background)',
-      padding: '40px 20px'
+    <div style={{
+      minHeight: '100vh',
+      backgroundColor: 'var(--paper-texture)',
+      padding: '20px',
+      position: 'relative',
+      overflow: 'hidden'
     }}>
-      <div style={{ maxWidth: '800px', margin: '0 auto' }}>
-        <button
+      {/* Scrapbook paper background */}
+      <div style={{
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        backgroundImage: `
+          radial-gradient(circle at 30% 40%, rgba(212, 165, 116, 0.08) 2px, transparent 2px),
+          radial-gradient(circle at 70% 80%, rgba(139, 115, 85, 0.06) 1px, transparent 1px)
+        `,
+        backgroundSize: '60px 60px, 40px 40px',
+        opacity: 0.3
+      }} />
+
+      {/* Decorative photo album corners */}
+      <div style={{
+        position: 'absolute',
+        top: '30px',
+        right: '30px',
+        fontSize: '40px',
+        opacity: 0.1,
+        transform: 'rotate(20deg)'
+      }}>🎓</div>
+      <div style={{
+        position: 'absolute',
+        bottom: '30px',
+        left: '30px',
+        fontSize: '35px',
+        opacity: 0.1,
+        transform: 'rotate(-15deg)'
+      }}>📸</div>
+
+      {/* Main scrapbook page */}
+      <div style={{
+        maxWidth: '900px',
+        margin: '0 auto',
+        position: 'relative',
+        zIndex: 1,
+        backgroundColor: 'var(--background)',
+        borderRadius: '20px',
+        boxShadow: 'inset 0 0 50px rgba(139, 115, 85, 0.08), 0 12px 40px rgba(0, 0, 0, 0.15)',
+        border: '6px solid #d4a574',
+        minHeight: 'calc(100vh - 40px)',
+        padding: '30px',
+        transform: 'rotate(-0.5deg)'
+      }}>
+        {/* Back button as sticky note */}
+        <div style={{
+          backgroundColor: '#fff3cd',
+          border: '2px solid #ffc107',
+          borderRadius: '8px',
+          padding: '8px 16px',
+          marginBottom: '24px',
+          display: 'inline-block',
+          transform: 'rotate(1deg)',
+          boxShadow: '0 4px 8px rgba(0, 0, 0, 0.1)',
+          transition: 'all 0.3s ease',
+          cursor: 'pointer'
+        }}
           onClick={() => router.push('/')}
-          style={{
-            backgroundColor: 'var(--card)',
-            border: '1px solid var(--border)',
-            color: 'var(--muted)',
-            padding: '8px 16px',
-            borderRadius: '8px',
-            fontSize: '14px',
-            cursor: 'pointer',
-            marginBottom: '32px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            transition: 'all 0.2s'
-          }}
           onMouseEnter={(e) => {
-            e.currentTarget.style.backgroundColor = 'var(--secondary)'
+            e.currentTarget.style.transform = 'rotate(1deg) translateY(-2px) scale(1.05)'
+            e.currentTarget.style.boxShadow = '0 6px 12px rgba(0, 0, 0, 0.15)'
           }}
           onMouseLeave={(e) => {
-            e.currentTarget.style.backgroundColor = 'var(--card)'
+            e.currentTarget.style.transform = 'rotate(1deg) translateY(0) scale(1)'
+            e.currentTarget.style.boxShadow = '0 4px 8px rgba(0, 0, 0, 0.1)'
           }}
         >
-          ← 戻る
-        </button>
+          <span style={{
+            fontSize: '14px',
+            fontWeight: 'bold',
+            color: '#856404'
+          }} className="handwritten-text">
+            ← 寄せ書きボードに戻る
+          </span>
+        </div>
 
+        {/* Photo album style mentor profile */}
         <div style={{
           backgroundColor: 'var(--card)',
-          borderRadius: '16px',
+          borderRadius: '20px',
           padding: '40px',
           marginBottom: '32px',
-          border: '1px solid var(--border)',
-          boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)'
+          border: '4px solid rgba(212, 165, 116, 0.3)',
+          boxShadow: '0 8px 24px rgba(0, 0, 0, 0.12), inset 0 2px 0 rgba(255, 255, 255, 0.3)',
+          animation: 'handWrittenAppear 0.8s ease-out',
+          position: 'relative',
+          transform: 'rotate(0.5deg)'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
+          {/* Photo corner decorations */}
+          <div style={{
+            position: 'absolute',
+            top: '20px',
+            left: '20px',
+            width: '20px',
+            height: '20px',
+            borderTop: '3px solid rgba(139, 115, 85, 0.3)',
+            borderLeft: '3px solid rgba(139, 115, 85, 0.3)'
+          }} />
+          <div style={{
+            position: 'absolute',
+            top: '20px',
+            right: '20px',
+            width: '20px',
+            height: '20px',
+            borderTop: '3px solid rgba(139, 115, 85, 0.3)',
+            borderRight: '3px solid rgba(139, 115, 85, 0.3)'
+          }} />
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '30px' }}>
+            {/* Polaroid-style photo */}
             <div style={{
-              width: '80px',
-              height: '80px',
-              borderRadius: '16px',
-              backgroundColor: mentor.photo_url ? 'transparent' : 'var(--secondary)',
-              backgroundImage: mentor.photo_url ? `url(${mentor.photo_url})` : 'none',
-              backgroundSize: 'cover',
-              backgroundPosition: 'center',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '32px',
-              fontWeight: '600',
-              color: 'var(--muted)'
+              backgroundColor: 'white',
+              padding: '8px 8px 20px 8px',
+              borderRadius: '8px',
+              boxShadow: '0 4px 8px rgba(0, 0, 0, 0.15)',
+              transform: 'rotate(-3deg)',
+              border: '1px solid #e5e5e5'
             }}>
-              {!mentor.photo_url && mentor.name.charAt(0)}
+              <div style={{
+                width: '80px',
+                height: '80px',
+                borderRadius: '4px',
+                backgroundColor: mentor.photo_url ? 'transparent' : 'var(--card-pink)',
+                backgroundImage: mentor.photo_url ? `url(${mentor.photo_url})` : 'none',
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: '32px',
+                fontWeight: '600',
+                color: 'var(--foreground)'
+              }}>
+                {!mentor.photo_url && mentor.name.charAt(0)}
+              </div>
             </div>
-            
+
             <div style={{ flex: 1 }}>
-              <h1 style={{ 
-                fontSize: '32px', 
+              <h1 style={{
+                fontSize: '28px',
                 fontWeight: '700',
                 color: 'var(--foreground)',
-                marginBottom: '8px',
-                lineHeight: '1.2'
-              }}>
-                {mentor.name}さんへのメッセージ
+                marginBottom: '12px',
+                lineHeight: '1.2',
+                transform: 'rotate(-0.5deg)'
+              }} className="handwritten-text">
+                {mentor.name}みなさん
               </h1>
-              
-              <div style={{ fontSize: '16px', color: 'var(--muted)' }}>
-                {mentor.course && <div>{mentor.course}</div>}
-                <div style={{ color: '#059669', fontSize: '14px', marginTop: '4px' }}>2026年卒業予定</div>
+
+              <div style={{
+                fontSize: '16px',
+                color: 'var(--muted)',
+                transform: 'rotate(0.3deg)'
+              }} className="handwritten-text">
+                {mentor.course && <div style={{ marginBottom: '4px' }}>{mentor.course}</div>}
+                <div style={{
+                  color: 'var(--primary)',
+                  fontSize: '14px',
+                  fontWeight: 'bold',
+                  backgroundColor: 'rgba(212, 165, 116, 0.2)',
+                  padding: '4px 8px',
+                  borderRadius: '12px',
+                  display: 'inline-block'
+                }}>
+                  🎓 2026年卒業予定
+                </div>
               </div>
             </div>
           </div>
+
+          {/* Handwritten congratulations message */}
+          <div style={{
+            marginTop: '20px',
+            padding: '16px',
+            backgroundColor: 'rgba(212, 165, 116, 0.1)',
+            borderRadius: '12px',
+            border: '2px dashed rgba(212, 165, 116, 0.4)',
+            transform: 'rotate(-0.3deg)',
+            textAlign: 'center'
+          }}>
+            <p style={{
+              color: 'var(--foreground)',
+              fontSize: '18px',
+              margin: 0,
+              fontWeight: '600'
+            }} className="handwritten-text congratulations-text">
+              ✨ ご卒業おめでとうございます ✨
+            </p>
+          </div>
         </div>
 
+        {/* Message collection section */}
         <div style={{
           backgroundColor: 'var(--card)',
-          borderRadius: '16px',
+          borderRadius: '20px',
           padding: '32px',
-          border: '1px solid var(--border)',
-          boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)'
+          border: '4px solid rgba(212, 165, 116, 0.3)',
+          boxShadow: '0 8px 20px rgba(0, 0, 0, 0.12), inset 0 2px 0 rgba(255, 255, 255, 0.3)',
+          animation: 'handWrittenAppear 1s ease-out 0.3s both',
+          position: 'relative',
+          transform: 'rotate(-0.3deg)'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '24px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <div style={{ fontSize: '24px' }}>💌</div>
-              <h2 style={{ 
-                fontSize: '24px', 
-                fontWeight: '600',
+          {/* Scrapbook binding holes */}
+          <div style={{
+            position: 'absolute',
+            left: '20px',
+            top: '50px',
+            bottom: '50px',
+            width: '3px',
+            backgroundImage: 'repeating-linear-gradient(to bottom, transparent 0, transparent 10px, rgba(212, 165, 116, 0.3) 10px, rgba(212, 165, 116, 0.3) 20px)'
+          }} />
+
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            marginBottom: '28px',
+            paddingLeft: '20px'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+              <div style={{
+                fontSize: '32px',
+                animation: 'congratulationsSparkle 1.5s ease-out 1s both'
+              }}>💌</div>
+              <h2 style={{
+                fontSize: '26px',
+                fontWeight: '700',
                 color: 'var(--foreground)',
-                margin: 0
-              }}>
-                受け取ったメッセージ ({messages.length}件)
+                margin: 0,
+                transform: 'rotate(0.5deg)'
+              }} className="handwritten-text">
+                みんなからのメッセージ ({messages.length}件)
               </h2>
             </div>
-            
-            <button
+
+            {/* Sticker-style upload button */}
+            <div
               onClick={() => setShowUploadForm(!showUploadForm)}
               style={{
-                backgroundColor: '#059669',
-                color: 'white',
-                border: 'none',
-                borderRadius: '8px',
-                padding: '10px 20px',
+                backgroundColor: 'var(--card-mint)',
+                border: '3px solid rgba(34, 197, 94, 0.4)',
+                borderRadius: '16px',
+                padding: '12px 20px',
                 fontSize: '14px',
-                fontWeight: '500',
+                fontWeight: 'bold',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '8px',
-                transition: 'background-color 0.2s'
+                transition: 'all 0.3s ease',
+                transform: 'rotate(2deg)',
+                boxShadow: '0 4px 8px rgba(0, 0, 0, 0.1)',
+                color: 'var(--foreground)'
               }}
-              onMouseOver={(e) => e.currentTarget.style.backgroundColor = '#047857'}
-              onMouseOut={(e) => e.currentTarget.style.backgroundColor = '#059669'}
+              className="handwritten-text"
+              onMouseEnter={(e) => {
+                e.currentTarget.style.transform = 'rotate(2deg) translateY(-2px) scale(1.05)'
+                e.currentTarget.style.boxShadow = '0 6px 12px rgba(0, 0, 0, 0.15)'
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.transform = 'rotate(2deg) translateY(0) scale(1)'
+                e.currentTarget.style.boxShadow = '0 4px 8px rgba(0, 0, 0, 0.1)'
+              }}
             >
               🎤 メッセージを送る
-            </button>
+            </div>
           </div>
 
           {showUploadForm && (
@@ -164,24 +321,138 @@ export default function MentorDetail() {
           )}
 
           {messages.length === 0 ? (
-            <EmptyState
-              icon="📭"
-              title="まだメッセージはありません"
-              description="現役メンターからのメッセージをお待ちください"
-            />
+            <div style={{
+              textAlign: 'center',
+              padding: '60px 20px',
+              backgroundColor: 'rgba(245, 241, 232, 0.5)',
+              borderRadius: '20px',
+              border: '2px dashed rgba(212, 165, 116, 0.4)',
+              margin: '20px',
+              transform: 'rotate(0.5deg)'
+            }}>
+              <div style={{
+                fontSize: '80px',
+                marginBottom: '20px',
+                opacity: 0.4,
+                animation: 'float 3s ease-in-out infinite'
+              }}>📮</div>
+              <h3 style={{
+                color: 'var(--foreground)',
+                fontSize: '24px',
+                marginBottom: '12px',
+                transform: 'rotate(-0.3deg)'
+              }} className="handwritten-text">
+                まだメッセージが届いていません
+              </h3>
+              <p style={{
+                color: 'var(--muted)',
+                fontSize: '16px',
+                margin: 0,
+                transform: 'rotate(0.2deg)'
+              }} className="handwritten-text">
+                現役メンターからの心温まるメッセージを<br />
+                お待ちください 💌
+              </p>
+            </div>
           ) : (
-            <div>
-              {messages.map((message) => (
-                <AudioPlayer 
-                  key={message.id} 
-                  message={message} 
-                  apiUrl={apiUrl}
-                />
-              ))}
+            <div style={{ paddingLeft: '20px' }}>
+              {messages.map((message, index) => {
+                const messageColors = ['var(--card-pink)', 'var(--card-blue)', 'var(--card-mint)', 'var(--card-lavender)', 'var(--card-peach)'];
+                const rotations = ['-1deg', '1deg', '-0.5deg', '0.8deg', '-1.2deg'];
+                const messageColor = messageColors[index % messageColors.length];
+                const rotation = rotations[index % rotations.length];
+
+                return (
+                  <div
+                    key={message.id}
+                    style={{
+                      '--rotation': rotation,
+                      animation: `handWrittenAppear 0.6s ease-out ${index * 0.15}s both`,
+                      marginBottom: '20px'
+                    }}
+                    className="message-stick"
+                  >
+                    <div style={{
+                      backgroundColor: messageColor,
+                      borderRadius: '16px',
+                      padding: '20px',
+                      border: '3px solid rgba(139, 115, 85, 0.2)',
+                      boxShadow: '0 6px 12px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.3)',
+                      transform: `rotate(${rotation})`,
+                      position: 'relative',
+                      transition: 'all 0.3s ease'
+                    }}>
+                      {/* Paper tape decoration */}
+                      <div style={{
+                        position: 'absolute',
+                        top: '-6px',
+                        left: '30px',
+                        width: '40px',
+                        height: '12px',
+                        backgroundColor: 'rgba(255, 255, 255, 0.8)',
+                        borderRadius: '2px',
+                        transform: 'rotate(-8deg)',
+                        boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)'
+                      }} />
+
+                      <AudioPlayer
+                        message={message}
+                        apiUrl={apiUrl}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
       </div>
+
+      <style jsx>{`
+        @keyframes sakuraFloat {
+          0%, 100% { 
+            transform: translateY(0px) rotate(0deg); 
+            opacity: 0.05;
+          }
+          50% { 
+            transform: translateY(-15px) rotate(10deg); 
+            opacity: 0.08;
+          }
+        }
+        
+        @keyframes slideInFromTop {
+          from {
+            opacity: 0;
+            transform: translateY(-20px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+        
+        @keyframes slideInFromBottom {
+          from {
+            opacity: 0;
+            transform: translateY(20px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+        
+        @keyframes messageCardSlide {
+          from {
+            opacity: 0;
+            transform: translateX(-20px);
+          }
+          to {
+            opacity: 1;
+            transform: translateX(0);
+          }
+        }
+      `}</style>
     </div>
   )
 }
