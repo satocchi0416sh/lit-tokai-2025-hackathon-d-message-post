@@ -36,7 +36,8 @@
       "mcp__serena__write_memory",
       "Bash(npx tsc:*)",
       "Bash(chmod:*)",
-      "Bash(./test-esp32-streaming.sh:*)"
+      "Bash(./test-esp32-streaming.sh:*)",
+      "mcp__serena__find_file"
     ],
     "deny": [],
     "ask": []
