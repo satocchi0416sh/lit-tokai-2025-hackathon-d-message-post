@@ -39,6 +39,7 @@ String tagId;
 #define WHITE_PIN 33
 #define RED_PIN 32
 #define GREEN_PIN 22
+#define BUZZER_PIN 4
 
 // Struct
 struct BlinkParams {
@@ -47,6 +48,23 @@ struct BlinkParams {
   int delay_ms;
 };
 
+struct Beep {
+  int on_ms;
+  int off_ms;
+};
+
+struct BeepParams {
+  const Beep* sequence; // 再生するビープ音シーケンスへのポインタ
+  int count;            // シーケンスの長さ
+};
+
+// --- 再生したいサウンドパターンを事前に定義 ---
+const Beep success_sequence[] = {{100, 50}, {100, 50}, {100, 0}}; // ピピピッ
+const Beep error_sequence[]   = {{400, 100}, {400, 0}};           // ブー ブー
+const Beep prepared_sequence[]= {{100, 50}, {100, 50}};             // ピピッ
+const Beep ok_sequence[]      = {{100, 0}};                       // ピッ
+
+// 非同期タスク
 TaskHandle_t blinkTaskHandle = NULL;
 
 // ============== Recording Settings ==============
@@ -93,6 +111,11 @@ void writeWavHeader(File file, int sampleRate, int bitsPerSample, int channels);
 void updateWavHeader(File file, uint32_t totalDataSize);
 void listDir(fs::FS &fs, const char *dirname, uint8_t levels);
 void startBlinking(int pin, uint32_t duration_ms);
+void playSuccessSound();
+void playErrorSound();
+void playPreparedSound();
+void playOkSound();
+
 
 void init_i2s() {
   Serial.println("Configuring I2S...");
@@ -335,6 +358,7 @@ void setup() {
   pinMode(WHITE_PIN, OUTPUT);
   pinMode(RED_PIN, OUTPUT);
   pinMode(GREEN_PIN, OUTPUT);
+  pinMode(BUZZER_PIN, OUTPUT);
 
   SPI.begin(SPI_SCK_PIN, SPI_MISO_PIN, SPI_MOSI_PIN, NFC_SDA_PIN);
   hspi.begin(HSPI_SCK_PIN, HSPI_MISO_PIN, HSPI_MOSI_PIN, SD_CS_PIN);
@@ -349,6 +373,7 @@ void setup() {
   init_sd();
 
   Serial.println("Setup complete. Press and hold the button to record.");
+  playPreparedSound();
 }
 
 void loop() {
@@ -361,8 +386,11 @@ void loop() {
     total_bytes_recorded = 0;
 
     Serial.println("Starting recording...");
-    startBlinking(WHITE_PIN, 0, 300);
 
+    playOkSound();
+    startBlinking(WHITE_PIN, 0, 300);
+    // 録音に入ると困るから遅らせる
+    delay(100);
     mfrc522.PCD_SoftPowerDown();
 
     // Open file for writing
@@ -408,20 +436,24 @@ void loop() {
     recording_file.close();
     Serial.println("File closed. Recording saved.");
 
+    playPreparedSound();
     digitalWrite(GREEN_PIN, HIGH);
     if (WiFi.status() == WL_CONNECTED) {
       String sessionId = startStreaming(tagId);
       if (!sessionId.isEmpty()) {
         uploadWavFile(sessionId, current_file_path);
         finalizeStreaming(sessionId);
+        playSuccessSound();
         startBlinking(GREEN_PIN, 2000, 50);
       } else {
         digitalWrite(GREEN_PIN, LOW);
+        playErrorSound();
         startBlinking(RED_PIN, 2000, 200);
         Serial.println("Failed to get session ID. Upload aborted.");
       }
     } else {
       digitalWrite(GREEN_PIN, LOW);
+      playErrorSound();
       startBlinking(RED_PIN, 2000, 200);
       Serial.println("WiFi not connected. Skipping upload.");
     }
@@ -435,13 +467,13 @@ void loop() {
     String newMentorId = readMentorIdFromNFC();
     if (!newMentorId.isEmpty()) {
       digitalWrite(WHITE_PIN, LOW);
+      playOkSound();
       startBlinking(GREEN_PIN, 3000, 500);
       tagId = newMentorId == "7B126D05" ? "1" : "2";
       Serial.println("Mentor ID " + tagId + " is ready. Press and hold the button to record.");
     }
   }
 }
-
 
 // Writes a basic 44-byte WAV header to the file
 void writeWavHeader(File file, int sampleRate, int bitsPerSample, int channels) {
@@ -607,4 +639,69 @@ void stopBlinking(int pin) {
   digitalWrite(pin, LOW);
   vTaskDelete(blinkTaskHandle);
   blinkTaskHandle = NULL;
+}
+
+void beepTask(void *pvParameters) {
+  // パラメータを受け取り、ローカル変数にコピー
+  BeepParams *params = (BeepParams *)pvParameters;
+  const Beep* sequence = params->sequence;
+  int count = params->count;
+
+  // パラメータ構造体のメモリを解放
+  delete params;
+
+  pinMode(BUZZER_PIN, OUTPUT);
+  Serial.printf("Beep task started for pin %d.\n", BUZZER_PIN);
+
+  // シーケンスを順番に再生
+  for (int i = 0; i < count; i++) {
+    if (sequence[i].on_ms > 0) {
+      digitalWrite(BUZZER_PIN, HIGH);
+      vTaskDelay(sequence[i].on_ms / portTICK_PERIOD_MS);
+    }
+    if (sequence[i].off_ms > 0) {
+      digitalWrite(BUZZER_PIN, LOW);
+      vTaskDelay(sequence[i].off_ms / portTICK_PERIOD_MS);
+    }
+  }
+
+  // 終了処理
+  digitalWrite(BUZZER_PIN, LOW);
+  Serial.printf("Beep task for pin %d finished. Deleting task.\n", BUZZER_PIN);
+
+  vTaskDelete(NULL); // タスク自身を削除
+}
+
+void playBeepSequence(const Beep* sequence, int count) {
+  // タスクに渡すためのパラメータ構造体を動的に確保
+  BeepParams *params = new BeepParams{sequence, count};
+
+  xTaskCreate(
+    beepTask,         // 実行するタスク関数
+    "Beep Task",      // タスクの名前
+    2048,             // スタックサイズ
+    params,           // タスクに渡すパラメータ
+    2,                // タスクの優先度
+    NULL              // タスクハンドル (ワンショットなので不要)
+  );
+}
+
+void playSuccessSound() {
+  int count = sizeof(success_sequence) / sizeof(Beep);
+  playBeepSequence(success_sequence, count);
+}
+
+void playErrorSound() {
+  int count = sizeof(error_sequence) / sizeof(Beep);
+  playBeepSequence(error_sequence, count);
+}
+
+void playPreparedSound() {
+  int count = sizeof(prepared_sequence) / sizeof(Beep);
+  playBeepSequence(prepared_sequence, count);
+}
+
+void playOkSound() {
+  int count = sizeof(ok_sequence) / sizeof(Beep);
+  playBeepSequence(ok_sequence, count);
 }
