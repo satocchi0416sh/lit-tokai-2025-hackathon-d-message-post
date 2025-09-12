@@ -26,7 +26,7 @@ export interface MentorFormData {
   photo_url: string
 }
 
-export type TabType = 'mentors' | 'messages'
+export type TabType = 'dashboard' | 'mentors' | 'messages'
 
 // Common UI Props
 export interface LoadingProps {
