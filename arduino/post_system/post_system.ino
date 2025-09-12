@@ -54,15 +54,15 @@ struct Beep {
 };
 
 struct BeepParams {
-  const Beep* sequence; // 再生するビープ音シーケンスへのポインタ
-  int count;            // シーケンスの長さ
+  const Beep *sequence;  // 再生するビープ音シーケンスへのポインタ
+  int count;             // シーケンスの長さ
 };
 
 // --- 再生したいサウンドパターンを事前に定義 ---
-const Beep success_sequence[] = {{100, 50}, {100, 50}, {100, 0}}; // ピピピッ
-const Beep error_sequence[]   = {{400, 100}, {400, 0}};           // ブー ブー
-const Beep prepared_sequence[]= {{100, 50}, {100, 50}};             // ピピッ
-const Beep ok_sequence[]      = {{100, 0}};                       // ピッ
+const Beep success_sequence[] = { { 100, 50 }, { 100, 50 }, { 100, 0 } };  // ピピピッ
+const Beep error_sequence[] = { { 400, 100 }, { 400, 0 } };                // ブー ブー
+const Beep prepared_sequence[] = { { 100, 50 }, { 100, 50 } };             // ピピッ
+const Beep ok_sequence[] = { { 100, 0 } };                                 // ピッ
 
 // 非同期タスク
 TaskHandle_t blinkTaskHandle = NULL;
@@ -91,19 +91,19 @@ const char *ssid = "UdudhLAN";
 const char *pass = "h76wzzre";
 const char *base = "api-message-post.harutiro.net";
 
-const char *root_ca = \
-  "-----BEGIN CERTIFICATE-----\n" \
-  "MIICCTCCAY6gAwIBAgINAgPlwGjvYxqccpBQUjAKBggqhkjOPQQDAzBHMQswCQYD\n" \
-  "VQQGEwJVUzEiMCAGA1UEChMZR29vZ2xlIFRydXN0IFNlcnZpY2VzIExMQzEUMBIG\n" \
-  "A1UEAxMLR1RTIFJvb3QgUjQwHhcNMTYwNjIyMDAwMDAwWhcNMzYwNjIyMDAwMDAw\n" \
-  "WjBHMQswCQYDVQQGEwJVUzEiMCAGA1UEChMZR29vZ2xlIFRydXN0IFNlcnZpY2Vz\n" \
-  "IExMQzEUMBIGA1UEAxMLR1RTIFJvb3QgUjQwdjAQBgcqhkjOPQIBBgUrgQQAIgNi\n" \
-  "AATzdHOnaItgrkO4NcWBMHtLSZ37wWHO5t5GvWvVYRg1rkDdc/eJkTBa6zzuhXyi\n" \
-  "QHY7qca4R9gq55KRanPpsXI5nymfopjTX15YhmUPoYRlBtHci8nHc8iMai/lxKvR\n" \
-  "HYqjQjBAMA4GA1UdDwEB/wQEAwIBhjAPBgNVHRMBAf8EBTADAQH/MB0GA1UdDgQW\n" \
-  "BBSATNbrdP9JNqPV2Py1PsVq8JQdjDAKBggqhkjOPQQDAwNpADBmAjEA6ED/g94D\n" \
-  "9J+uHXqnLrmvT/aDHQ4thQEd0dlq7A/Cr8deVl5c1RxYIigL9zC2L7F8AjEA8GE8\n" \
-  "p/SgguMh1YQdc4acLa/KNJvxn7kjNuK8YAOdgLOaVsjh4rsUecrNIdSUtUlD\n" \
+const char *root_ca =
+  "-----BEGIN CERTIFICATE-----\n"
+  "MIICCTCCAY6gAwIBAgINAgPlwGjvYxqccpBQUjAKBggqhkjOPQQDAzBHMQswCQYD\n"
+  "VQQGEwJVUzEiMCAGA1UEChMZR29vZ2xlIFRydXN0IFNlcnZpY2VzIExMQzEUMBIG\n"
+  "A1UEAxMLR1RTIFJvb3QgUjQwHhcNMTYwNjIyMDAwMDAwWhcNMzYwNjIyMDAwMDAw\n"
+  "WjBHMQswCQYDVQQGEwJVUzEiMCAGA1UEChMZR29vZ2xlIFRydXN0IFNlcnZpY2Vz\n"
+  "IExMQzEUMBIGA1UEAxMLR1RTIFJvb3QgUjQwdjAQBgcqhkjOPQIBBgUrgQQAIgNi\n"
+  "AATzdHOnaItgrkO4NcWBMHtLSZ37wWHO5t5GvWvVYRg1rkDdc/eJkTBa6zzuhXyi\n"
+  "QHY7qca4R9gq55KRanPpsXI5nymfopjTX15YhmUPoYRlBtHci8nHc8iMai/lxKvR\n"
+  "HYqjQjBAMA4GA1UdDwEB/wQEAwIBhjAPBgNVHRMBAf8EBTADAQH/MB0GA1UdDgQW\n"
+  "BBSATNbrdP9JNqPV2Py1PsVq8JQdjDAKBggqhkjOPQQDAwNpADBmAjEA6ED/g94D\n"
+  "9J+uHXqnLrmvT/aDHQ4thQEd0dlq7A/Cr8deVl5c1RxYIigL9zC2L7F8AjEA8GE8\n"
+  "p/SgguMh1YQdc4acLa/KNJvxn7kjNuK8YAOdgLOaVsjh4rsUecrNIdSUtUlD\n"
   "-----END CERTIFICATE-----\n";
 
 // Function Prototypes
@@ -180,15 +180,28 @@ void init_nfc() {
 }
 
 void init_wifi() {
-  Serial.print("Connecting to ");
-  WiFi.begin(ssid, pass);
   int led = HIGH;
-  while (WiFi.status() != WL_CONNECTED) {
-    digitalWrite(WHITE_PIN, led);
-    led = !led;
-    delay(500);
-    Serial.print(".");
+  bool done = true;
+  WiFi.begin(ssid, pass);
+  while (done) {
+    Serial.print("WiFi connecting");
+    auto last = millis();
+    while (WiFi.status() != WL_CONNECTED && last + 5000 > millis()) {
+      digitalWrite(WHITE_PIN, led);
+      led = !led;
+      delay(500);
+      Serial.print(".");
+    }
+    if (WiFi.status() == WL_CONNECTED) {
+      done = false;
+    } else {
+      Serial.println("retry");
+      WiFi.disconnect();
+      WiFi.reconnect();
+    }
   }
+  Serial.println("\nWiFi connected.");
+
   digitalWrite(WHITE_PIN, HIGH);
   Serial.println("WiFi connected");
 }
@@ -206,7 +219,7 @@ String startStreaming(String mentorId) {
     return "";
   }
 
-  // String url = "http://10.237.39.242:3001/api/audio/esp32/stream/start?mentor_id=" + mentorId;  
+  // String url = "http://10.237.39.242:3001/api/audio/esp32/stream/start?mentor_id=" + mentorId;
   String url = "https://" + String(base) + "/api/audio/esp32/stream/start?mentor_id=" + mentorId;
   Serial.println("Starting stream with URL: " + url);
 
@@ -249,7 +262,7 @@ void uploadWavFile(String sessionId, const char *filePath) {
     return;
   }
 
-  const size_t bufferSize = 4096;  // 4KB chunk size
+  const size_t bufferSize = 16384;  // 16KB chunk size
   uint8_t *buffer = (uint8_t *)malloc(bufferSize);
   if (!buffer) {
     Serial.println("Failed to allocate memory for upload buffer");
@@ -644,7 +657,7 @@ void stopBlinking(int pin) {
 void beepTask(void *pvParameters) {
   // パラメータを受け取り、ローカル変数にコピー
   BeepParams *params = (BeepParams *)pvParameters;
-  const Beep* sequence = params->sequence;
+  const Beep *sequence = params->sequence;
   int count = params->count;
 
   // パラメータ構造体のメモリを解放
@@ -669,20 +682,20 @@ void beepTask(void *pvParameters) {
   digitalWrite(BUZZER_PIN, LOW);
   Serial.printf("Beep task for pin %d finished. Deleting task.\n", BUZZER_PIN);
 
-  vTaskDelete(NULL); // タスク自身を削除
+  vTaskDelete(NULL);  // タスク自身を削除
 }
 
-void playBeepSequence(const Beep* sequence, int count) {
+void playBeepSequence(const Beep *sequence, int count) {
   // タスクに渡すためのパラメータ構造体を動的に確保
-  BeepParams *params = new BeepParams{sequence, count};
+  BeepParams *params = new BeepParams{ sequence, count };
 
   xTaskCreate(
-    beepTask,         // 実行するタスク関数
-    "Beep Task",      // タスクの名前
-    2048,             // スタックサイズ
-    params,           // タスクに渡すパラメータ
-    2,                // タスクの優先度
-    NULL              // タスクハンドル (ワンショットなので不要)
+    beepTask,     // 実行するタスク関数
+    "Beep Task",  // タスクの名前
+    2048,         // スタックサイズ
+    params,       // タスクに渡すパラメータ
+    2,            // タスクの優先度
+    NULL          // タスクハンドル (ワンショットなので不要)
   );
 }
 
