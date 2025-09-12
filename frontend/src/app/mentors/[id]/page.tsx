@@ -186,7 +186,7 @@ export default function MentorDetail() {
                 lineHeight: '1.2',
                 transform: 'rotate(-0.5deg)'
               }} className="handwritten-text">
-                {mentor.name}みなさん
+                {mentor.name}
               </h1>
 
               <div style={{
