@@ -369,7 +369,7 @@ export default function MentorDetail() {
                       '--rotation': rotation,
                       animation: `handWrittenAppear 0.6s ease-out ${index * 0.15}s both`,
                       marginBottom: '20px'
-                    }}
+                    } as React.CSSProperties}
                     className="message-stick"
                   >
                     <div style={{

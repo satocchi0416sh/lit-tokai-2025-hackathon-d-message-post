@@ -214,7 +214,7 @@ export default function Home() {
                     '--rotation': rotation,
                     animation: `handWrittenAppear 0.8s ease-out ${index * 0.2}s both`,
                     zIndex: 2
-                  }}
+                  } as React.CSSProperties}
                   className="message-stick"
                 >
                   <Link href={`/mentors/${mentor.id}`} style={{ textDecoration: 'none' }}>
