@@ -4,8 +4,6 @@ import { ApiResponse } from '../types'
 import { AppError } from '../middleware/errorHandler'
 import { MessageService } from '../services/messageService'
 import { AudioStreamingService } from '../services/audioStreamingService'
-import * as path from 'path'
-import * as fs from 'fs'
 
 const messageService = new MessageService()
 const audioStreamingService = new AudioStreamingService()
@@ -58,19 +56,18 @@ export const uploadWavDirect = asyncHandler(
         console.warn('Could not extract WAV metadata, using default duration')
       }
 
-      // ファイル保存
+      // MinioにアップロードするためのファイルメタデータGENERATION
       const timestamp = Date.now()
       const filename = `esp32_audio_${mentorIdNum}_${timestamp}.wav`
-      const uploadsDir = path.join(__dirname, '../../uploads')
 
-      if (!fs.existsSync(uploadsDir)) {
-        fs.mkdirSync(uploadsDir, { recursive: true })
-      }
+      // Upload to Minio instead of local filesystem
+      const { minioService } = await import('../services/minioService')
+      await minioService.uploadBuffer(filename, wavBuffer, 'audio/wav')
 
-      const filePath = path.join(uploadsDir, filename)
-      fs.writeFileSync(filePath, wavBuffer)
+      // Generate presigned URL for file access
+      const fileUrl = await minioService.getFileUrl(filename)
 
-      console.log(`ESP32 audio saved: ${filename} (${wavBuffer.length} bytes)`)
+      console.log(`ESP32 audio uploaded to Minio: ${filename} (${wavBuffer.length} bytes)`)
 
       // Always try to save to DB
       let dbSaved = false
@@ -81,7 +78,7 @@ export const uploadWavDirect = asyncHandler(
 
         const message = await messageService.finalizeStreamingMessage(
           result.messageId,
-          `/uploads/${filename}`,
+          fileUrl,
           filename,
           wavBuffer.length,
           duration
@@ -93,7 +90,7 @@ export const uploadWavDirect = asyncHandler(
 
       } catch (dbError) {
         console.error('Database save failed:', dbError)
-        console.warn(`ESP32 audio saved locally at ${filePath} but DB save failed`)
+        console.warn(`ESP32 audio uploaded to Minio at ${fileUrl} but DB save failed`)
       }
 
       res.status(200).json({

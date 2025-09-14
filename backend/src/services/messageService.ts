@@ -81,16 +81,28 @@ export class MessageService {
         throw new AppError('Mentor not found', 404);
       }
 
-      const audioFilePath = `/uploads/${uploadedFile.filename}`;
+      // Upload file to Minio instead of local storage
+      const { minioService } = await import('./minioService');
+      const timestamp = Date.now();
+      const filename = `upload_${mentorId}_${timestamp}_${uploadedFile.originalname}`;
+      
+      // Read the file buffer and upload to Minio
+      const fs = await import('fs');
+      const fileBuffer = await fs.promises.readFile(uploadedFile.path);
+      
+      await minioService.uploadBuffer(filename, fileBuffer, uploadedFile.mimetype || 'audio/wav');
+      
+      // Generate presigned URL for file access
+      const audioFileUrl = await minioService.getFileUrl(filename);
       
       const newMessage = await db.insert(messages).values({
         mentor_id: mentorId,
-        audio_file_path: audioFilePath,
+        audio_file_path: audioFileUrl,
         original_filename: uploadedFile.originalname,
         file_size: uploadedFile.size,
         recorded_at: messageData.recorded_at ? new Date(messageData.recorded_at) : new Date(),
         metadata: messageData.metadata || null,
-        status: 'completed' // 従来のファイルアップロードは完了状態
+        status: 'completed'
       }).returning();
 
       if (newMessage.length === 0) {
@@ -311,8 +323,6 @@ export class MessageService {
 }
 
 // ========== ハイブリッドストリーミングサービス ==========
-import * as fs from 'fs';
-import * as path from 'path';
 
 export class AudioStreamingService {
   private activeStreams = new Map<string, {
@@ -451,15 +461,16 @@ export class AudioStreamingService {
       // 3. フォーマットに応じたファイル名生成
       const filename = `streaming_audio_${stream.mentorId}_${timestamp}.${extension}`;
       const originalFilename = `streaming_recording_${timestamp}.${extension}`;
-      const uploadsDir = path.join(__dirname, '../../uploads');
       
-      // Ensure uploads directory exists
-      await fs.promises.mkdir(uploadsDir, { recursive: true });
+      // 4. Upload to Minio instead of local filesystem
+      const { minioService } = await import('./minioService');
+      const contentType = format === 'wav' ? 'audio/wav' : 'audio/webm';
+      await minioService.uploadBuffer(filename, totalBuffer, contentType);
       
-      const filePath = path.join(uploadsDir, filename);
-      await fs.promises.writeFile(filePath, totalBuffer);
+      // Generate presigned URL for file access
+      const fileUrl = await minioService.getFileUrl(filename);
 
-      // 4. 最高精度のduration計算（優先順位順）
+      // 5. 最高精度のduration計算（優先順位順）
       let finalDuration: number;
       
       if (clientRecordingDuration && clientRecordingDuration > 0) {
@@ -475,7 +486,7 @@ export class AudioStreamingService {
       // 6. DBを完了状態に更新
       await this.messageService.finalizeStreamingMessage(
         stream.messageId,
-        `/uploads/${filename}`,
+        fileUrl,
         originalFilename,
         totalBuffer.length,
         finalDuration
@@ -484,10 +495,10 @@ export class AudioStreamingService {
       // 7. メモリから削除
       this.activeStreams.delete(sessionId);
 
-      console.log(`Finalized ${format} stream: ${filename} (${totalBuffer.length} bytes, ${finalDuration}s)`);
+      console.log(`Finalized ${format} stream: ${filename} (${totalBuffer.length} bytes, ${finalDuration}s) uploaded to Minio`);
 
       return {
-        filePath: `/uploads/${filename}`,
+        filePath: fileUrl,
         filename,
         fileSize: totalBuffer.length,
         duration: finalDuration

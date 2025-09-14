@@ -12,10 +12,22 @@ export default function AudioPlayer({ message, apiUrl }: AudioPlayerProps) {
   const [duration, setDuration] = useState(0)
   const [audio, setAudio] = useState<HTMLAudioElement | null>(null)
   const [durationSource, setDurationSource] = useState<'metadata' | 'database' | 'none'>('none')
+  const [audioError, setAudioError] = useState<string | null>(null)
 
   useEffect(() => {
-    const audioElement = new Audio(`${apiUrl}${message.audio_file_path}`)
+    // Handle different types of audio file paths
+    let audioUrl: string
+    if (message.audio_file_path.startsWith('http://') || message.audio_file_path.startsWith('https://')) {
+      // Minio presigned URL - use as-is
+      audioUrl = message.audio_file_path
+    } else {
+      // Legacy file path - construct URL with API base
+      audioUrl = `${apiUrl}${message.audio_file_path}`
+    }
+
+    const audioElement = new Audio(audioUrl)
     setAudio(audioElement)
+    setAudioError(null)
 
     // Use database duration as fallback
     const fallbackDuration = message.duration || 0
@@ -38,6 +50,12 @@ export default function AudioPlayer({ message, apiUrl }: AudioPlayerProps) {
         setDurationSource('none')
         console.warn(`No valid duration available for ${message.original_filename}`)
       }
+    })
+
+    audioElement.addEventListener('error', (e) => {
+      console.error(`Audio loading error for ${message.original_filename}:`, e)
+      setAudioError('音声ファイルの読み込みに失敗しました')
+      setIsPlaying(false)
     })
 
     // Additional fallback: if loadedmetadata doesn't fire or gives invalid duration
@@ -77,12 +95,16 @@ export default function AudioPlayer({ message, apiUrl }: AudioPlayerProps) {
   }, [message, apiUrl])
 
   const togglePlay = () => {
-    if (!audio) return
+    if (!audio || audioError) return
 
     if (isPlaying) {
       audio.pause()
     } else {
-      audio.play()
+      audio.play().catch((error) => {
+        console.error('Audio play error:', error)
+        setAudioError('音声の再生に失敗しました')
+        setIsPlaying(false)
+      })
     }
     setIsPlaying(!isPlaying)
   }
@@ -97,7 +119,7 @@ export default function AudioPlayer({ message, apiUrl }: AudioPlayerProps) {
   }
 
   const handleSeek = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!audio || duration === 0) return
+    if (!audio || duration === 0 || audioError) return
 
     const rect = e.currentTarget.getBoundingClientRect()
     const clickX = e.clientX - rect.left
@@ -105,6 +127,42 @@ export default function AudioPlayer({ message, apiUrl }: AudioPlayerProps) {
 
     audio.currentTime = newTime
     setCurrentTime(newTime)
+  }
+
+  if (audioError) {
+    return (
+      <div style={{
+        backgroundColor: 'var(--card)',
+        borderRadius: '12px',
+        padding: '24px',
+        marginBottom: '16px',
+        border: '1px solid var(--border)',
+        boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)'
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{
+            width: '40px',
+            height: '40px',
+            borderRadius: '50%',
+            backgroundColor: '#ef4444',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: 'white'
+          }}>
+            ⚠
+          </div>
+          <div style={{ flex: 1 }}>
+            <p style={{ margin: 0, color: 'var(--foreground)', fontSize: '14px' }}>
+              {audioError}
+            </p>
+            <p style={{ margin: 0, color: 'var(--muted-foreground)', fontSize: '12px' }}>
+              ファイル: {message.original_filename || 'Unknown'}
+            </p>
+          </div>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -115,7 +173,7 @@ export default function AudioPlayer({ message, apiUrl }: AudioPlayerProps) {
       marginBottom: '16px',
       border: '1px solid var(--border)',
       boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)'
-    }}>
+    }}>>
       <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '16px' }}>
         <button
           onClick={togglePlay}

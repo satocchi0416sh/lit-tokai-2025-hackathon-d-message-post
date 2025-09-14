@@ -1,7 +1,4 @@
-import fs from 'fs'
-import path from 'path'
 import { AppError } from '../middleware/errorHandler'
-import config from '../config'
 
 interface AudioStream {
   mentorId: number
@@ -17,20 +14,11 @@ interface AudioStream {
 
 export class AudioStreamingService {
   private activeStreams: Map<string, AudioStream> = new Map()
-  private uploadDir: string
   private readonly MAX_STREAM_DURATION = 5 * 60 * 1000 // 5 minutes
   private readonly CLEANUP_INTERVAL = 60 * 1000 // 1 minute
 
   constructor() {
-    this.uploadDir = path.join(__dirname, '../../uploads')
-    this.ensureUploadDirectory()
     this.startCleanupTimer()
-  }
-
-  private ensureUploadDirectory(): void {
-    if (!fs.existsSync(this.uploadDir)) {
-      fs.mkdirSync(this.uploadDir, { recursive: true })
-    }
   }
 
   private startCleanupTimer(): void {
@@ -96,7 +84,7 @@ export class AudioStreamingService {
     filename: string
     fileSize: number
     duration: number
-    mentorId: number  // Add mentorId to return value
+    mentorId: number
   }> {
     const stream = this.activeStreams.get(sessionId)
     
@@ -111,28 +99,31 @@ export class AudioStreamingService {
       // Generate filename
       const timestamp = Date.now()
       const filename = `streaming_audio_${stream.mentorId}_${timestamp}.webm`
-      const filePath = path.join(this.uploadDir, filename)
 
       // Combine all chunks into single buffer
       const totalBuffer = Buffer.concat(stream.chunks)
       
-      // Write to file
-      await fs.promises.writeFile(filePath, totalBuffer)
+      // Upload to Minio instead of saving to local filesystem
+      const { minioService } = await import('./minioService')
+      await minioService.uploadBuffer(filename, totalBuffer, 'audio/webm')
+
+      // Generate presigned URL for file access
+      const fileUrl = await minioService.getFileUrl(filename)
 
       // Calculate duration (rough estimate based on timing)
       const duration = Math.ceil((stream.metadata.lastActivity.getTime() - stream.metadata.startTime.getTime()) / 1000)
 
-      console.log(`Finalized stream ${sessionId}: ${filename} (${totalBuffer.length} bytes, ~${duration}s)`)
+      console.log(`Finalized stream ${sessionId}: ${filename} (${totalBuffer.length} bytes, ~${duration}s) uploaded to Minio`)
 
       // Clean up stream from memory
       this.activeStreams.delete(sessionId)
 
       return {
-        filePath: `/uploads/${filename}`,
+        filePath: fileUrl,
         filename,
         fileSize: totalBuffer.length,
         duration,
-        mentorId  // Return mentorId
+        mentorId
       }
 
     } catch (error) {
