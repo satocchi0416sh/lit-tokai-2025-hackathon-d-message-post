@@ -89,7 +89,7 @@ uint32_t total_bytes_recorded = 0;
 // WiFi
 const char *ssid = "UdudhLAN";
 const char *pass = "h76wzzre";
-const char *base = "api-message-post.harutiro.net";
+const char *base = "https://api-message-post.harutiro.net";
 
 const char *root_ca =
   "-----BEGIN CERTIFICATE-----\n"
@@ -220,7 +220,7 @@ String startStreaming(String mentorId) {
   }
 
   // String url = "http://10.237.39.242:3001/api/audio/esp32/stream/start?mentor_id=" + mentorId;
-  String url = "https://" + String(base) + "/api/audio/esp32/stream/start?mentor_id=" + mentorId;
+  String url = String(base) + "/api/audio/esp32/stream/start?mentor_id=" + mentorId;
   Serial.println("Starting stream with URL: " + url);
 
   http.begin(client, url);
@@ -271,7 +271,7 @@ void uploadWavFile(String sessionId, const char *filePath) {
   }
 
   //String url = "http://10.237.39.242:3001/api/audio/esp32/stream/chunk/" + sessionId;
-  String url = "https://" + String(base) + "/api/audio/esp32/stream/chunk/" + sessionId;
+  String url = String(base) + "/api/audio/esp32/stream/chunk/" + sessionId;
   Serial.println("Uploading WAV file in chunks to: " + url);
 
   size_t bytesSent = 0;
@@ -319,7 +319,7 @@ void finalizeStreaming(String sessionId) {
   HTTPClient http;
 
   // String url = "http://10.237.39.242:3001/api/audio/esp32/stream/finalize/" + sessionId;
-  String url = "https://" + String(base) + "/api/audio/esp32/stream/finalize/" + sessionId;
+  String url = String(base) + "/api/audio/esp32/stream/finalize/" + sessionId;
   Serial.println("Finalizing stream: " + url);
 
   http.begin(client, url);
@@ -336,28 +336,123 @@ void finalizeStreaming(String sessionId) {
   http.end();
 }
 
+String getUriPrefix(byte identifier) {
+  switch (identifier) {
+    case 0x00: return "";
+    case 0x01: return "http://www.";
+    case 0x02: return "https://www.";
+    case 0x03: return "http://";
+    case 0x04: return "https://";
+    case 0x05: return "tel:";
+    case 0x06: return "mailto:";
+    default: return "";
+  }
+}
+
+String extractIdFromUrl(String url) {
+  int lastSlashIndex = url.lastIndexOf('/');
+  if (lastSlashIndex == -1) {
+    return "";
+  }
+
+  return url.substring(lastSlashIndex + 1);
+}
+
 String readMentorIdFromNFC() {
-  // Look for new cards
-  if (!mfrc522.PICC_IsNewCardPresent()) {
+  if (!mfrc522.PICC_IsNewCardPresent() || !mfrc522.PICC_ReadCardSerial()) {
     return "";
   }
 
-  // Select one of the cards
-  if (!mfrc522.PICC_ReadCardSerial()) {
-    return "";
+  // バッファとフラグの準備
+  byte buffer[64]; // データ読み込み用
+  bool readSuccess = false;
+  String url = "";
+  
+  MFRC522::PICC_Type piccType = mfrc522.PICC_GetType(mfrc522.uid.sak);
+  if (piccType == MFRC522::PICC_TYPE_MIFARE_1K) {
+    // NFC Forum Key (D3 F7 D3 F7 D3 F7) をセット
+    MFRC522::MIFARE_Key key;
+    byte keyBytes[] = {0xD3, 0xF7, 0xD3, 0xF7, 0xD3, 0xF7};
+    for (byte i = 0; i < 6; i++) key.keyByte[i] = keyBytes[i];
+
+    // セクタ1の認証 (Trailer Block 7)
+    MFRC522::StatusCode status = mfrc522.PCD_Authenticate(MFRC522::PICC_CMD_MF_AUTH_KEY_A, 7, &key, &(mfrc522.uid));
+    
+    if (status == MFRC522::STATUS_OK) {
+      byte size = 18; // バッファサイズ変数はポインタ渡しで書き換わるので注意
+      byte temp[18];
+
+      // Block 4, 5, 6 を読み込んで連結
+      if (mfrc522.MIFARE_Read(4, temp, &size) == MFRC522::STATUS_OK) memcpy(buffer, temp, 16);
+      size = 18; // リセット
+      if (mfrc522.MIFARE_Read(5, temp, &size) == MFRC522::STATUS_OK) memcpy(buffer + 16, temp, 16);
+      size = 18;
+      if (mfrc522.MIFARE_Read(6, temp, &size) == MFRC522::STATUS_OK) memcpy(buffer + 32, temp, 16);
+      
+      readSuccess = true;
+    } else {
+      Serial.println("Auth Failed (Is this a formatted tag?)");
+    }
+  }
+  
+  else if (piccType == MFRC522::PICC_TYPE_MIFARE_UL) {
+    byte size = 18;
+    byte temp[18];
+
+    // Page 4から12バイト分ずつ読み込み (NTAGは1回のReadで4ページ=16バイト返る)
+    if (mfrc522.MIFARE_Read(4, temp, &size) == MFRC522::STATUS_OK) memcpy(buffer, temp, 16);
+    if (mfrc522.MIFARE_Read(8, temp, &size) == MFRC522::STATUS_OK) memcpy(buffer + 16, temp, 16);
+    if (mfrc522.MIFARE_Read(12, temp, &size) == MFRC522::STATUS_OK) memcpy(buffer + 32, temp, 16);
+    
+    readSuccess = true;
   }
 
-  // The UID is now in mfrc522.uid.uidByte.
-  // Convert the UID to a string to use as mentorId.
-  String mentorId = "";
-  for (byte i = 0; i < mfrc522.uid.size; i++) {
-    mentorId.concat(String(mfrc522.uid.uidByte[i] < 0x10 ? "0" : ""));
-    mentorId.concat(String(mfrc522.uid.uidByte[i], HEX));
-  }
-  mentorId.toUpperCase();
+  if (readSuccess) {
+    int index = -1;
+    
+    // NDEFメッセージの開始位置(0x03)を探す
+    for(int i=0; i<16; i++) {
+      if(buffer[i] == 0x03) {
+        index = i;
+        break;
+      }
+    }
 
-  // Halt the card
+    if (index != -1) {
+      index++; // Skip 0x03
+      byte len = buffer[index++];
+      if(len == 0xFF) index += 2; // Long format skip
+
+      index++; // Skip Header (D1 etc)
+      byte typeLen = buffer[index++];
+      byte payloadLen = buffer[index++];
+      char type = buffer[index++];
+
+      if (type == 'U') {
+        byte protocol = buffer[index++];
+        url = getUriPrefix(protocol);
+        
+        int bodyLen = payloadLen - 1;
+        for (int i = 0; i < bodyLen; i++) {
+          url += (char)buffer[index++];
+        }
+
+        Serial.print("URL: ");
+        Serial.println(url);
+        
+      } else {
+        Serial.println("Format Error: Not a URL record");
+      }
+    } else {
+      Serial.println("Format Error: No NDEF data found");
+    }
+  }
+
+  // urlからidをパース
+  String mentorId = extractIdFromUrl(url);
+
   mfrc522.PICC_HaltA();
+  mfrc522.PCD_StopCrypto1();
 
   return mentorId;
 }
@@ -477,12 +572,11 @@ void loop() {
   }
 
   if (!button_pressed && !is_recording) {
-    String newMentorId = readMentorIdFromNFC();
-    if (!newMentorId.isEmpty()) {
+    tagId = readMentorIdFromNFC();
+    if (!tagId.isEmpty()) {
       digitalWrite(WHITE_PIN, LOW);
       playOkSound();
       startBlinking(GREEN_PIN, 3000, 500);
-      tagId = newMentorId == "7B126D05" ? "1" : "2";
       Serial.println("Mentor ID " + tagId + " is ready. Press and hold the button to record.");
     }
   }
