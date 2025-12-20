@@ -2,8 +2,6 @@
 
 import Link from 'next/link'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
-import MentorCard from '@/components/MentorCard'
-import EmptyState from '@/components/EmptyState'
 import { useMentorsList } from '@/hooks/useMentorsList'
 
 export default function Home() {
@@ -37,7 +35,7 @@ export default function Home() {
       }} />
 
       {/* Decorative corner flowers */}
-      <div style={{
+      <div className="decorative-flower" style={{
         position: 'absolute',
         top: '20px',
         right: '20px',
@@ -46,7 +44,7 @@ export default function Home() {
         transform: 'rotate(15deg)',
         animation: 'flowerPetalDrift 8s ease-in-out infinite'
       }}>🌸</div>
-      <div style={{
+      <div className="decorative-flower" style={{
         position: 'absolute',
         bottom: '20px',
         left: '20px',
@@ -57,7 +55,7 @@ export default function Home() {
       }}>🌺</div>
 
       {/* Main graduation board container */}
-      <div style={{
+      <div className="main-board" style={{
         maxWidth: '1400px',
         margin: '0 auto',
         position: 'relative',
@@ -76,7 +74,7 @@ export default function Home() {
           position: 'relative'
         }}>
           {/* Decorative ribbon */}
-          <div style={{
+          <div className="ribbon" style={{
             position: 'absolute',
             top: '-20px',
             left: '50%',
@@ -100,7 +98,7 @@ export default function Home() {
           </div>
 
           {/* Central congratulations message */}
-          <div style={{
+          <div className="central-message" style={{
             marginTop: '40px',
             padding: '30px',
             backgroundColor: 'var(--card)',
@@ -112,22 +110,22 @@ export default function Home() {
             transform: 'rotate(-1deg)',
             animation: 'handWrittenAppear 1s ease-out'
           }}>
-            <h1 style={{
+            <h1 className="congratulations-text congratulations-title" style={{
               color: 'var(--foreground)',
               fontSize: '36px',
               fontWeight: '700',
               marginBottom: '16px',
               letterSpacing: '-0.02em',
               transform: 'rotate(0.5deg)'
-            }} className="congratulations-text">
+            }}>
               🎓 卒業おめでとうございます！ 🎓
             </h1>
-            <p style={{
+            <p className="handwritten-text message-subtitle" style={{
               color: 'var(--muted)',
               fontSize: '18px',
               margin: '0',
               lineHeight: '1.8'
-            }} className="handwritten-text">
+            }}>
               「声」で届く心のこもったメッセージをお聴きください
             </p>
           </div>
@@ -135,6 +133,7 @@ export default function Home() {
           {/* Admin link as paper note */}
           <Link
             href="/admin"
+            className="admin-button"
             style={{
               display: 'inline-block',
               marginTop: '30px',
@@ -164,7 +163,7 @@ export default function Home() {
         </div>
 
         {mentors.length === 0 ? (
-          <div style={{
+          <div className="empty-state-container" style={{
             textAlign: 'center',
             padding: '60px 20px',
             backgroundColor: 'var(--card)',
@@ -175,7 +174,7 @@ export default function Home() {
             transform: 'rotate(-0.5deg)'
           }}>
             <div style={{ fontSize: '80px', marginBottom: '20px', opacity: 0.3 }}>📝</div>
-            <h3 style={{
+            <h3 className="empty-state-title" style={{
               color: 'var(--foreground)',
               fontSize: '24px',
               marginBottom: '12px',
@@ -183,7 +182,7 @@ export default function Home() {
             }}>
               まだメンターが登録されていません
             </h3>
-            <p style={{
+            <p className="empty-state-text" style={{
               color: 'var(--muted)',
               fontSize: '16px',
               margin: 0,
@@ -193,7 +192,7 @@ export default function Home() {
             </p>
           </div>
         ) : (
-          <div style={{
+          <div className="mentor-grid" style={{
             display: 'flex',
             flexWrap: 'wrap',
             gap: '30px',
@@ -210,15 +209,15 @@ export default function Home() {
               return (
                 <div
                   key={mentor.id}
+                  className="message-stick mentor-card-wrapper"
                   style={{
                     '--rotation': rotation,
                     animation: `handWrittenAppear 0.8s ease-out ${index * 0.2}s both`,
                     zIndex: 2
                   } as React.CSSProperties}
-                  className="message-stick"
                 >
                   <Link href={`/mentors/${mentor.id}`} style={{ textDecoration: 'none' }}>
-                    <div style={{
+                    <div className="mentor-card" style={{
                       backgroundColor: cardColor,
                       borderRadius: '16px',
                       padding: '24px',
@@ -331,7 +330,7 @@ export default function Home() {
         )}
       </div>
 
-      <style jsx>{`
+      <style jsx global>{`
         @keyframes float {
           0%, 100% { transform: translateY(0px); }
           50% { transform: translateY(-10px); }
@@ -345,6 +344,97 @@ export default function Home() {
           to {
             opacity: 1;
             transform: translateY(0);
+          }
+        }
+
+        /* Mobile responsive styles */
+        @media (max-width: 768px) {
+          /* Hide decorative elements */
+          .decorative-flower {
+            display: none !important;
+          }
+          
+          /* Main board container */
+          .main-board {
+            padding: 20px !important;
+            border-width: 4px !important;
+            margin: 10px !important;
+          }
+          
+          /* Ribbon */
+          .ribbon {
+            width: 150px !important;
+            height: 35px !important;
+            font-size: 12px !important;
+          }
+          
+          /* Central message */
+          .central-message {
+            padding: 20px !important;
+            margin: 30px auto 0 !important;
+            transform: none !important;
+          }
+          
+          .congratulations-title {
+            font-size: 24px !important;
+            transform: none !important;
+          }
+          
+          .message-subtitle {
+            font-size: 14px !important;
+            line-height: 1.6 !important;
+          }
+          
+          /* Admin button */
+          .admin-button {
+            transform: none !important;
+            margin-top: 20px !important;
+            padding: 10px 20px !important;
+            font-size: 13px !important;
+          }
+          
+          /* Mentor cards grid */
+          .mentor-grid {
+            gap: 15px !important;
+            padding: 10px !important;
+          }
+          
+          .mentor-card-wrapper {
+            width: 100% !important;
+            max-width: 320px !important;
+          }
+          
+          .mentor-card {
+            width: 100% !important;
+            transform: none !important;
+            margin: 0 !important;
+            min-height: 140px !important;
+          }
+          
+          .mentor-card:hover {
+            transform: translateY(-2px) !important;
+          }
+          
+          /* Mentor name */
+          .mentor-card h3 {
+            font-size: 16px !important;
+          }
+          
+          /* Empty state */
+          .empty-state-container {
+            transform: none !important;
+            padding: 40px 15px !important;
+            margin: 20px auto !important;
+          }
+          
+          .empty-state-title {
+            font-size: 20px !important;
+            transform: none !important;
+          }
+          
+          .empty-state-text {
+            font-size: 14px !important;
+            transform: none !important;
           }
         }
       `}</style>

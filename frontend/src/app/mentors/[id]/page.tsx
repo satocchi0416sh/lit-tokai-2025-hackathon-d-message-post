@@ -53,7 +53,7 @@ export default function MentorDetail() {
       }} />
 
       {/* Decorative photo album corners */}
-      <div style={{
+      <div className="decorative-corner" style={{
         position: 'absolute',
         top: '30px',
         right: '30px',
@@ -61,7 +61,7 @@ export default function MentorDetail() {
         opacity: 0.1,
         transform: 'rotate(20deg)'
       }}>🎓</div>
-      <div style={{
+      <div className="decorative-corner" style={{
         position: 'absolute',
         bottom: '30px',
         left: '30px',
@@ -71,7 +71,7 @@ export default function MentorDetail() {
       }}>📸</div>
 
       {/* Main scrapbook page */}
-      <div style={{
+      <div className="scrapbook-container" style={{
         maxWidth: '900px',
         margin: '0 auto',
         position: 'relative',
@@ -85,7 +85,7 @@ export default function MentorDetail() {
         transform: 'rotate(-0.5deg)'
       }}>
         {/* Back button as sticky note */}
-        <div style={{
+        <div className="back-button" style={{
           backgroundColor: '#fff3cd',
           border: '2px solid #ffc107',
           borderRadius: '8px',
@@ -117,7 +117,7 @@ export default function MentorDetail() {
         </div>
 
         {/* Photo album style mentor profile */}
-        <div style={{
+        <div className="mentor-profile" style={{
           backgroundColor: 'var(--card)',
           borderRadius: '20px',
           padding: '40px',
@@ -148,7 +148,11 @@ export default function MentorDetail() {
             borderRight: '3px solid rgba(139, 115, 85, 0.3)'
           }} />
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '30px' }}>
+          <div className="mentor-profile-content" style={{ 
+            display: 'flex', 
+            alignItems: 'center', 
+            gap: '30px'
+          }}>
             {/* Polaroid-style photo */}
             <div style={{
               backgroundColor: 'white',
@@ -177,15 +181,17 @@ export default function MentorDetail() {
               </div>
             </div>
 
-            <div style={{ flex: 1 }}>
-              <h1 style={{
+            <div className="mentor-info" style={{ 
+              flex: 1
+            }}>
+              <h1 className="handwritten-text mentor-name" style={{
                 fontSize: '28px',
                 fontWeight: '700',
                 color: 'var(--foreground)',
                 marginBottom: '12px',
                 lineHeight: '1.2',
                 transform: 'rotate(-0.5deg)'
-              }} className="handwritten-text">
+              }}>
                 {mentor.name}
               </h1>
 
@@ -211,7 +217,7 @@ export default function MentorDetail() {
           </div>
 
           {/* Handwritten congratulations message */}
-          <div style={{
+          <div className="congratulations-box" style={{
             marginTop: '20px',
             padding: '16px',
             backgroundColor: 'rgba(212, 165, 116, 0.1)',
@@ -252,7 +258,7 @@ export default function MentorDetail() {
             backgroundImage: 'repeating-linear-gradient(to bottom, transparent 0, transparent 10px, rgba(212, 165, 116, 0.3) 10px, rgba(212, 165, 116, 0.3) 20px)'
           }} />
 
-          <div style={{
+          <div className="messages-header" style={{
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -264,13 +270,13 @@ export default function MentorDetail() {
                 fontSize: '32px',
                 animation: 'congratulationsSparkle 1.5s ease-out 1s both'
               }}>💌</div>
-              <h2 style={{
+              <h2 className="handwritten-text messages-title" style={{
                 fontSize: '26px',
                 fontWeight: '700',
                 color: 'var(--foreground)',
                 margin: 0,
                 transform: 'rotate(0.5deg)'
-              }} className="handwritten-text">
+              }}>
                 みんなからのメッセージ ({messages.length}件)
               </h2>
             </div>
@@ -294,7 +300,7 @@ export default function MentorDetail() {
                 boxShadow: '0 4px 8px rgba(0, 0, 0, 0.1)',
                 color: 'var(--foreground)'
               }}
-              className="handwritten-text"
+              className="upload-button handwritten-text"
               onMouseEnter={(e) => {
                 e.currentTarget.style.transform = 'rotate(2deg) translateY(-2px) scale(1.05)'
                 e.currentTarget.style.boxShadow = '0 6px 12px rgba(0, 0, 0, 0.15)'
@@ -321,7 +327,7 @@ export default function MentorDetail() {
           )}
 
           {messages.length === 0 ? (
-            <div style={{
+            <div className="empty-state" style={{
               textAlign: 'center',
               padding: '60px 20px',
               backgroundColor: 'rgba(245, 241, 232, 0.5)',
@@ -355,7 +361,7 @@ export default function MentorDetail() {
               </p>
             </div>
           ) : (
-            <div style={{ paddingLeft: '20px' }}>
+            <div className="message-container" style={{ paddingLeft: '20px' }}>
               {messages.map((message, index) => {
                 const messageColors = ['var(--card-pink)', 'var(--card-blue)', 'var(--card-mint)', 'var(--card-lavender)', 'var(--card-peach)'];
                 const rotations = ['-1deg', '1deg', '-0.5deg', '0.8deg', '-1.2deg'];
@@ -372,7 +378,7 @@ export default function MentorDetail() {
                     } as React.CSSProperties}
                     className="message-stick"
                   >
-                    <div style={{
+                    <div className="message-card" style={{
                       backgroundColor: messageColor,
                       borderRadius: '16px',
                       padding: '20px',
@@ -408,7 +414,7 @@ export default function MentorDetail() {
         </div>
       </div>
 
-      <style jsx>{`
+      <style jsx global>{`
         @keyframes sakuraFloat {
           0%, 100% { 
             transform: translateY(0px) rotate(0deg); 
@@ -450,6 +456,94 @@ export default function MentorDetail() {
           to {
             opacity: 1;
             transform: translateX(0);
+          }
+        }
+
+        /* Mobile responsive styles */
+        @media (max-width: 768px) {
+          /* Hide decorative elements on mobile */
+          .decorative-corner {
+            display: none !important;
+          }
+          
+          /* Adjust main container */
+          .scrapbook-container {
+            padding: 15px !important;
+            transform: none !important;
+            border-width: 3px !important;
+            margin: 10px !important;
+          }
+          
+          /* Profile section */
+          .mentor-profile {
+            padding: 20px !important;
+          }
+          
+          .mentor-profile-content {
+            flex-direction: column !important;
+            gap: 15px !important;
+            text-align: center !important;
+          }
+          
+          .mentor-name {
+            font-size: 22px !important;
+            transform: none !important;
+          }
+          
+          .mentor-info {
+            text-align: center !important;
+          }
+          
+          /* Messages section */
+          .messages-header {
+            flex-direction: column !important;
+            gap: 15px !important;
+            padding-left: 10px !important;
+            align-items: center !important;
+          }
+          
+          .messages-title {
+            font-size: 20px !important;
+            transform: none !important;
+            text-align: center !important;
+          }
+          
+          .upload-button {
+            width: 100% !important;
+            max-width: 250px !important;
+            transform: none !important;
+          }
+          
+          /* Message cards */
+          .message-container {
+            padding-left: 10px !important;
+            padding-right: 10px !important;
+          }
+          
+          .message-card {
+            transform: none !important;
+            margin: 10px 0 !important;
+          }
+          
+          /* Empty state */
+          .empty-state {
+            padding: 30px 15px !important;
+            margin: 10px !important;
+          }
+          
+          /* Back button */
+          .back-button {
+            transform: none !important;
+            width: calc(100% - 20px) !important;
+            text-align: center !important;
+          }
+          
+          /* Congratulations message */
+          .congratulations-box {
+            transform: none !important;
+            margin-top: 15px !important;
+            padding: 12px !important;
+            font-size: 16px !important;
           }
         }
       `}</style>
