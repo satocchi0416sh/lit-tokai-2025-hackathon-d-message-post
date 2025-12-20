@@ -1,20 +1,16 @@
 'use client'
 
-import { useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
 import ErrorMessage from '@/components/ui/ErrorMessage'
-import EmptyState from '@/components/EmptyState'
 import AudioPlayer from '@/components/AudioPlayer'
-import AudioUploadForm from '@/components/AudioUploadForm'
 import { useMentorDetail } from '@/hooks/useMentorDetail'
 
 export default function MentorDetail() {
   const params = useParams()
   const router = useRouter()
-  const [showUploadForm, setShowUploadForm] = useState(false)
 
-  const { mentor, messages, loading, apiUrl, refetch } = useMentorDetail(params?.id as string)
+  const { mentor, messages, loading, apiUrl } = useMentorDetail(params?.id as string)
 
   if (loading) {
     return <LoadingSpinner message="メンター情報を読み込み中..." />
@@ -53,7 +49,7 @@ export default function MentorDetail() {
       }} />
 
       {/* Decorative photo album corners */}
-      <div style={{
+      <div className="decorative-corner" style={{
         position: 'absolute',
         top: '30px',
         right: '30px',
@@ -61,7 +57,7 @@ export default function MentorDetail() {
         opacity: 0.1,
         transform: 'rotate(20deg)'
       }}>🎓</div>
-      <div style={{
+      <div className="decorative-corner" style={{
         position: 'absolute',
         bottom: '30px',
         left: '30px',
@@ -71,7 +67,7 @@ export default function MentorDetail() {
       }}>📸</div>
 
       {/* Main scrapbook page */}
-      <div style={{
+      <div className="scrapbook-container" style={{
         maxWidth: '900px',
         margin: '0 auto',
         position: 'relative',
@@ -84,40 +80,65 @@ export default function MentorDetail() {
         padding: '30px',
         transform: 'rotate(-0.5deg)'
       }}>
-        {/* Back button as sticky note */}
-        <div style={{
-          backgroundColor: '#fff3cd',
-          border: '2px solid #ffc107',
-          borderRadius: '8px',
-          padding: '8px 16px',
-          marginBottom: '24px',
-          display: 'inline-block',
-          transform: 'rotate(1deg)',
-          boxShadow: '0 4px 8px rgba(0, 0, 0, 0.1)',
-          transition: 'all 0.3s ease',
-          cursor: 'pointer'
-        }}
+        {/* Back button as circular arrow */}
+        <button
+          className="back-button"
           onClick={() => router.push('/')}
+          style={{
+            width: '48px',
+            height: '48px',
+            borderRadius: '50%',
+            background: 'linear-gradient(180deg, #ff9a56 0%, #ff6b35 100%)',
+            border: 'none',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+            marginBottom: '24px',
+            boxShadow: '0 4px 12px rgba(255, 107, 53, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.2)',
+            transition: 'all 0.3s ease',
+            padding: 0,
+            position: 'relative',
+            overflow: 'hidden'
+          }}
           onMouseEnter={(e) => {
-            e.currentTarget.style.transform = 'rotate(1deg) translateY(-2px) scale(1.05)'
-            e.currentTarget.style.boxShadow = '0 6px 12px rgba(0, 0, 0, 0.15)'
+            e.currentTarget.style.transform = 'translateY(-2px) scale(1.05)'
+            e.currentTarget.style.boxShadow = '0 6px 16px rgba(255, 107, 53, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2)'
           }}
           onMouseLeave={(e) => {
-            e.currentTarget.style.transform = 'rotate(1deg) translateY(0) scale(1)'
-            e.currentTarget.style.boxShadow = '0 4px 8px rgba(0, 0, 0, 0.1)'
+            e.currentTarget.style.transform = 'translateY(0) scale(1)'
+            e.currentTarget.style.boxShadow = '0 4px 12px rgba(255, 107, 53, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.2)'
           }}
+          aria-label="寄せ書きボードに戻る"
         >
-          <span style={{
-            fontSize: '14px',
-            fontWeight: 'bold',
-            color: '#856404'
-          }} className="handwritten-text">
-            ← 寄せ書きボードに戻る
-          </span>
-        </div>
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <defs>
+              <linearGradient id="arrowGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="rgba(255, 255, 255, 1)" />
+                <stop offset="100%" stopColor="rgba(255, 255, 255, 0.8)" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M15 7L9 12L15 17"
+              stroke="url(#arrowGradient)"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              style={{
+                filter: 'drop-shadow(0 1px 2px rgba(0, 0, 0, 0.15))'
+              }}
+            />
+          </svg>
+        </button>
 
         {/* Photo album style mentor profile */}
-        <div style={{
+        <div className="mentor-profile" style={{
           backgroundColor: 'var(--card)',
           borderRadius: '20px',
           padding: '40px',
@@ -148,7 +169,11 @@ export default function MentorDetail() {
             borderRight: '3px solid rgba(139, 115, 85, 0.3)'
           }} />
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '30px' }}>
+          <div className="mentor-profile-content" style={{ 
+            display: 'flex', 
+            alignItems: 'center', 
+            gap: '30px'
+          }}>
             {/* Polaroid-style photo */}
             <div style={{
               backgroundColor: 'white',
@@ -177,15 +202,17 @@ export default function MentorDetail() {
               </div>
             </div>
 
-            <div style={{ flex: 1 }}>
-              <h1 style={{
+            <div className="mentor-info" style={{ 
+              flex: 1
+            }}>
+              <h1 className="handwritten-text mentor-name" style={{
                 fontSize: '28px',
                 fontWeight: '700',
                 color: 'var(--foreground)',
                 marginBottom: '12px',
                 lineHeight: '1.2',
                 transform: 'rotate(-0.5deg)'
-              }} className="handwritten-text">
+              }}>
                 {mentor.name}
               </h1>
 
@@ -211,7 +238,7 @@ export default function MentorDetail() {
           </div>
 
           {/* Handwritten congratulations message */}
-          <div style={{
+          <div className="congratulations-box" style={{
             marginTop: '20px',
             padding: '16px',
             backgroundColor: 'rgba(212, 165, 116, 0.1)',
@@ -252,10 +279,7 @@ export default function MentorDetail() {
             backgroundImage: 'repeating-linear-gradient(to bottom, transparent 0, transparent 10px, rgba(212, 165, 116, 0.3) 10px, rgba(212, 165, 116, 0.3) 20px)'
           }} />
 
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
+          <div className="messages-header" style={{
             marginBottom: '28px',
             paddingLeft: '20px'
           }}>
@@ -264,64 +288,20 @@ export default function MentorDetail() {
                 fontSize: '32px',
                 animation: 'congratulationsSparkle 1.5s ease-out 1s both'
               }}>💌</div>
-              <h2 style={{
+              <h2 className="handwritten-text messages-title" style={{
                 fontSize: '26px',
                 fontWeight: '700',
                 color: 'var(--foreground)',
                 margin: 0,
                 transform: 'rotate(0.5deg)'
-              }} className="handwritten-text">
+              }}>
                 みんなからのメッセージ ({messages.length}件)
               </h2>
             </div>
-
-            {/* Sticker-style upload button */}
-            <div
-              onClick={() => setShowUploadForm(!showUploadForm)}
-              style={{
-                backgroundColor: 'var(--card-mint)',
-                border: '3px solid rgba(34, 197, 94, 0.4)',
-                borderRadius: '16px',
-                padding: '12px 20px',
-                fontSize: '14px',
-                fontWeight: 'bold',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                transition: 'all 0.3s ease',
-                transform: 'rotate(2deg)',
-                boxShadow: '0 4px 8px rgba(0, 0, 0, 0.1)',
-                color: 'var(--foreground)'
-              }}
-              className="handwritten-text"
-              onMouseEnter={(e) => {
-                e.currentTarget.style.transform = 'rotate(2deg) translateY(-2px) scale(1.05)'
-                e.currentTarget.style.boxShadow = '0 6px 12px rgba(0, 0, 0, 0.15)'
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.transform = 'rotate(2deg) translateY(0) scale(1)'
-                e.currentTarget.style.boxShadow = '0 4px 8px rgba(0, 0, 0, 0.1)'
-              }}
-            >
-              🎤 メッセージを送る
-            </div>
           </div>
 
-          {showUploadForm && (
-            <AudioUploadForm
-              mentorId={params?.id as string}
-              apiUrl={apiUrl}
-              onSuccess={() => {
-                setShowUploadForm(false)
-                refetch()
-              }}
-              onCancel={() => setShowUploadForm(false)}
-            />
-          )}
-
           {messages.length === 0 ? (
-            <div style={{
+            <div className="empty-state" style={{
               textAlign: 'center',
               padding: '60px 20px',
               backgroundColor: 'rgba(245, 241, 232, 0.5)',
@@ -355,7 +335,7 @@ export default function MentorDetail() {
               </p>
             </div>
           ) : (
-            <div style={{ paddingLeft: '20px' }}>
+            <div className="message-container" style={{ paddingLeft: '20px' }}>
               {messages.map((message, index) => {
                 const messageColors = ['var(--card-pink)', 'var(--card-blue)', 'var(--card-mint)', 'var(--card-lavender)', 'var(--card-peach)'];
                 const rotations = ['-1deg', '1deg', '-0.5deg', '0.8deg', '-1.2deg'];
@@ -372,7 +352,7 @@ export default function MentorDetail() {
                     } as React.CSSProperties}
                     className="message-stick"
                   >
-                    <div style={{
+                    <div className="message-card" style={{
                       backgroundColor: messageColor,
                       borderRadius: '16px',
                       padding: '20px',
@@ -408,7 +388,7 @@ export default function MentorDetail() {
         </div>
       </div>
 
-      <style jsx>{`
+      <style >{`
         @keyframes sakuraFloat {
           0%, 100% { 
             transform: translateY(0px) rotate(0deg); 
@@ -450,6 +430,85 @@ export default function MentorDetail() {
           to {
             opacity: 1;
             transform: translateX(0);
+          }
+        }
+
+        /* Mobile responsive styles */
+        @media (max-width: 768px) {
+          /* Hide decorative elements on mobile */
+          .decorative-corner {
+            display: none !important;
+          }
+          
+          /* Adjust main container */
+          .scrapbook-container {
+            padding: 15px !important;
+            transform: none !important;
+            border-width: 3px !important;
+            margin: 10px !important;
+          }
+          
+          /* Profile section */
+          .mentor-profile {
+            padding: 20px !important;
+          }
+          
+          .mentor-profile-content {
+            flex-direction: column !important;
+            gap: 15px !important;
+            text-align: center !important;
+          }
+          
+          .mentor-name {
+            font-size: 22px !important;
+            transform: none !important;
+          }
+          
+          .mentor-info {
+            text-align: center !important;
+          }
+          
+          /* Messages section */
+          .messages-header {
+            padding-left: 10px !important;
+          }
+          
+          .messages-title {
+            font-size: 20px !important;
+            transform: none !important;
+            text-align: center !important;
+          }
+          
+          /* Message cards */
+          .message-container {
+            padding-left: 10px !important;
+            padding-right: 10px !important;
+          }
+          
+          .message-card {
+            transform: none !important;
+            margin: 10px 0 !important;
+          }
+          
+          /* Empty state */
+          .empty-state {
+            padding: 30px 15px !important;
+            margin: 10px !important;
+          }
+          
+          /* Back button */
+          .back-button {
+            width: 40px !important;
+            height: 40px !important;
+            font-size: 18px !important;
+          }
+          
+          /* Congratulations message */
+          .congratulations-box {
+            transform: none !important;
+            margin-top: 15px !important;
+            padding: 12px !important;
+            font-size: 16px !important;
           }
         }
       `}</style>

@@ -31,6 +31,7 @@ services:
     volumes:
       - ./backend/src:/app/src
       - ./backend/package.json:/app/package.json
+      - ./backend/entrypoint.sh:/app/entrypoint.sh
       - /app/node_modules
       - ./backend/uploads:/app/uploads
     command: npm run dev
