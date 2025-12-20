@@ -160,6 +160,35 @@ export default function Home() {
           >
             📝 管理画面
           </Link>
+          <Link
+            href="/send"
+            className="send-button"
+            style={{
+              display: 'inline-block',
+              marginTop: '30px',
+              padding: '12px 24px',
+              backgroundColor: '#fff3cd',
+              border: '2px solid #ffc107',
+              borderRadius: '8px',
+              textDecoration: 'none',
+              color: '#856404',
+              fontSize: '14px',
+              fontWeight: 'bold',
+              transform: 'rotate(2deg)',
+              boxShadow: '0 4px 8px rgba(0, 0, 0, 0.1)',
+              transition: 'all 0.3s ease'
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.transform = 'rotate(2deg) translateY(-3px) scale(1.05)'
+              e.currentTarget.style.boxShadow = '0 8px 16px rgba(0, 0, 0, 0.2)'
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.transform = 'rotate(2deg) translateY(0) scale(1)'
+              e.currentTarget.style.boxShadow = '0 4px 8px rgba(0, 0, 0, 0.1)'
+            }}
+          >
+            📝 送る画面
+          </Link>
         </div>
 
         {mentors.length === 0 ? (
