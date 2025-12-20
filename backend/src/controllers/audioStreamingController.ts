@@ -115,7 +115,23 @@ export const finalizeStreamingMessage = asyncHandler(
     }
 
     try {
+      // クライアントから送られてきたdurationを事前に検証
+      if (clientRecordingDuration !== undefined && clientRecordingDuration < 1) {
+        throw new AppError(
+          `音声ファイルは1秒以上である必要があります。現在の長さ: ${clientRecordingDuration}秒`,
+          400
+        )
+      }
+
       const fileInfo = await audioStreamingService.finalizeStream(sessionId, clientRecordingDuration)
+      
+      // サーバー側で計算されたdurationも検証
+      if (fileInfo.duration < 1) {
+        throw new AppError(
+          `音声ファイルは1秒以上である必要があります。検出された長さ: ${fileInfo.duration}秒`,
+          400
+        )
+      }
 
       res.json({
         success: true,

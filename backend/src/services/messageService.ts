@@ -472,6 +472,27 @@ export class AudioStreamingService {
         finalDuration = this.estimateDurationByFormat(format, totalBuffer.length, serverTimingDuration);
       }
 
+      // 5. 音声ファイルの長さが1秒以上であることを検証（エラーを投げる）
+      if (finalDuration < 1) {
+        // ファイルを削除してからエラーを投げる
+        try {
+          await fs.promises.unlink(filePath);
+        } catch (unlinkError) {
+          console.warn('Failed to delete file after validation error:', unlinkError);
+        }
+        // メモリから削除
+        this.activeStreams.delete(sessionId);
+        // DB状態を失敗に更新
+        await this.messageService.failStreamingMessage(
+          stream.messageId,
+          `Audio duration too short: ${finalDuration}s`
+        );
+        throw new AppError(
+          `音声ファイルは1秒以上である必要があります。検出された長さ: ${finalDuration}秒`,
+          400
+        );
+      }
+
       // 6. DBを完了状態に更新
       await this.messageService.finalizeStreamingMessage(
         stream.messageId,

@@ -4,6 +4,8 @@ import { FileService } from '../services/fileService';
 import { ApiResponse, CreateMessageRequest, UploadedFile } from '../types';
 import { asyncHandler } from '../middleware/asyncHandler';
 import { AppError } from '../middleware/errorHandler';
+import { validateAudioDuration, estimateAudioDuration, getWavDuration } from '../utils/audioValidation';
+import fs from 'fs';
 
 const messageService = new MessageService();
 const fileService = new FileService();
@@ -35,6 +37,37 @@ export const createMessage = asyncHandler(
   async (req: Request, res: Response<ApiResponse<any>>) => {
     if (!req.file) {
       throw new AppError('Audio file is required', 400);
+    }
+
+    // 音声ファイルの長さを検証
+    let fileBuffer: Buffer;
+    try {
+      fileBuffer = fs.readFileSync(req.file.path);
+    } catch (error) {
+      throw new AppError('音声ファイルの読み込みに失敗しました', 400, error);
+    }
+
+    let duration: number;
+
+    // WAVファイルの場合はメタデータから正確な長さを取得
+    if (req.file.mimetype?.includes('wav') || req.file.originalname?.toLowerCase().endsWith('.wav')) {
+      duration = getWavDuration(fileBuffer);
+    } else {
+      // その他のフォーマットの場合は推定
+      duration = estimateAudioDuration(fileBuffer, req.file.mimetype);
+    }
+
+    // 1秒以上であることを検証（エラーを投げる）
+    try {
+      validateAudioDuration(duration, req.file.originalname);
+    } catch (error) {
+      // 検証エラーの場合はファイルを削除
+      try {
+        fs.unlinkSync(req.file.path);
+      } catch (unlinkError) {
+        console.warn('Failed to delete file after validation error:', unlinkError);
+      }
+      throw error;
     }
 
     const uploadedFile: UploadedFile = {
