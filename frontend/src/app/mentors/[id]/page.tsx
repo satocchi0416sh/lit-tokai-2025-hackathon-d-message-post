@@ -1,20 +1,16 @@
 'use client'
 
-import { useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
 import ErrorMessage from '@/components/ui/ErrorMessage'
-import EmptyState from '@/components/EmptyState'
 import AudioPlayer from '@/components/AudioPlayer'
-import AudioUploadForm from '@/components/AudioUploadForm'
 import { useMentorDetail } from '@/hooks/useMentorDetail'
 
 export default function MentorDetail() {
   const params = useParams()
   const router = useRouter()
-  const [showUploadForm, setShowUploadForm] = useState(false)
 
-  const { mentor, messages, loading, apiUrl, refetch } = useMentorDetail(params?.id as string)
+  const { mentor, messages, loading, apiUrl } = useMentorDetail(params?.id as string)
 
   if (loading) {
     return <LoadingSpinner message="メンター情報を読み込み中..." />
@@ -259,9 +255,6 @@ export default function MentorDetail() {
           }} />
 
           <div className="messages-header" style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
             marginBottom: '28px',
             paddingLeft: '20px'
           }}>
@@ -280,51 +273,7 @@ export default function MentorDetail() {
                 みんなからのメッセージ ({messages.length}件)
               </h2>
             </div>
-
-            {/* Sticker-style upload button */}
-            <div
-              onClick={() => setShowUploadForm(!showUploadForm)}
-              style={{
-                backgroundColor: 'var(--card-mint)',
-                border: '3px solid rgba(34, 197, 94, 0.4)',
-                borderRadius: '16px',
-                padding: '12px 20px',
-                fontSize: '14px',
-                fontWeight: 'bold',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                transition: 'all 0.3s ease',
-                transform: 'rotate(2deg)',
-                boxShadow: '0 4px 8px rgba(0, 0, 0, 0.1)',
-                color: 'var(--foreground)'
-              }}
-              className="upload-button handwritten-text"
-              onMouseEnter={(e) => {
-                e.currentTarget.style.transform = 'rotate(2deg) translateY(-2px) scale(1.05)'
-                e.currentTarget.style.boxShadow = '0 6px 12px rgba(0, 0, 0, 0.15)'
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.transform = 'rotate(2deg) translateY(0) scale(1)'
-                e.currentTarget.style.boxShadow = '0 4px 8px rgba(0, 0, 0, 0.1)'
-              }}
-            >
-              🎤 メッセージを送る
-            </div>
           </div>
-
-          {showUploadForm && (
-            <AudioUploadForm
-              mentorId={params?.id as string}
-              apiUrl={apiUrl}
-              onSuccess={() => {
-                setShowUploadForm(false)
-                refetch()
-              }}
-              onCancel={() => setShowUploadForm(false)}
-            />
-          )}
 
           {messages.length === 0 ? (
             <div className="empty-state" style={{
@@ -496,22 +445,13 @@ export default function MentorDetail() {
           
           /* Messages section */
           .messages-header {
-            flex-direction: column !important;
-            gap: 15px !important;
             padding-left: 10px !important;
-            align-items: center !important;
           }
           
           .messages-title {
             font-size: 20px !important;
             transform: none !important;
             text-align: center !important;
-          }
-          
-          .upload-button {
-            width: 100% !important;
-            max-width: 250px !important;
-            transform: none !important;
           }
           
           /* Message cards */
