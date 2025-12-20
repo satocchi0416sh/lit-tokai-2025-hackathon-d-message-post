@@ -56,10 +56,18 @@ docker-compose up --build -d
 - `POST /api/messages` - 新規メッセージの作成
 - `GET /api/messages/mentor/:mentorId` - 特定メンター宛てのメッセージ取得
 
-### 音声ストリーミング関連
-- `POST /api/audio/stream/start` - 音声ストリーミング開始
-- `POST /api/audio/stream/chunk` - 音声チャンクアップロード
-- `POST /api/audio/stream/end` - 音声ストリーミング終了
+### 音声ストリーミング関連（ブラウザ向け）
+- `POST /api/messages/start-streaming` - 音声ストリーミング開始
+- `PUT /api/messages/:messageId/chunk` - 音声チャンクアップロード
+- `PATCH /api/messages/:messageId/finalize` - 音声ストリーミング終了
+
+### ESP32向け音声ストリーミング関連
+- `POST /api/audio/esp32/stream/start?mentor_id={mentorId}` - ESP32ストリーミング開始
+- `POST /api/audio/esp32/stream/chunk/:sessionId` - ESP32音声チャンクアップロード（Content-Type: audio/wav）
+- `POST /api/audio/esp32/stream/finalize/:sessionId` - ESP32ストリーミング終了
+- `DELETE /api/audio/esp32/stream/cancel/:sessionId` - ESP32ストリーミングキャンセル
+- `GET /api/audio/esp32/stream/status/:sessionId` - ESP32ストリーミング状況確認
+- `POST /api/audio/esp32/upload?mentor_id={mentorId}` - ESP32直接WAVアップロード（非ストリーミング）
 
 ### システム
 - `GET /api/health` - ヘルスチェック
@@ -84,6 +92,116 @@ npm run start  # 本番サーバー起動
 ```
 
 ## システム構成
+
+### ハードウェアシステム（ESP32）
+
+本システムはESP32ベースの郵便ポスト型デバイスを使用して音声メッセージを録音・送信します。
+
+#### ハードウェア構成
+- **マイコン**: ESP32
+- **音声入力**: I2Sマイク（サンプリングレート: 16kHz, 32bit）
+- **NFCリーダー**: MFRC522（MIFARE 1K / NTAG対応）
+- **ストレージ**: SDカード（WAVファイル保存）
+- **操作**: ボタン押下中のみ録音
+- **通信**: WiFi（HTTPS）
+
+#### NFCタグへのURL登録
+
+NFCタグにはNDEFフォーマットでURLレコードを書き込みます。ESP32はこのURLからメンターIDを抽出します。
+
+**URL形式**:
+```
+https://api-message-post.harutiro.net/mentors/{mentorId}
+```
+または
+```
+https://www.api-message-post.harutiro.net/mentors/{mentorId}
+```
+
+**URLパース方法**:
+- ESP32はNFCタグからURLを読み取り、最後のスラッシュ（`/`）以降の文字列をメンターIDとして抽出します
+- 例: `https://api-message-post.harutiro.net/mentors/123` → メンターID: `123`
+
+**対応NFCタグ形式**:
+- MIFARE 1K（セクタ1、NFC Forum Key認証）
+- NTAG（MIFARE Ultralight）
+
+**NDEF URLレコード仕様**:
+- URIプレフィックス識別子:
+  - `0x04`: `https://`
+  - `0x02`: `https://www.`
+  - `0x03`: `http://`
+  - `0x01`: `http://www.`
+
+#### サーバーへのデータ送信プロトコル
+
+ESP32は音声データをストリーミング方式でサーバーに送信します。3段階のAPIエンドポイントを使用します。
+
+**1. ストリーミング開始**
+```
+POST /api/audio/esp32/stream/start?mentor_id={mentorId}
+Content-Type: application/json
+Body: (空)
+
+Response:
+{
+  "success": true,
+  "data": {
+    "sessionId": "uuid-string"
+  }
+}
+```
+
+**2. 音声チャンク送信**
+```
+POST /api/audio/esp32/stream/chunk/{sessionId}
+Content-Type: audio/wav
+Body: (WAVファイルのバイナリデータ、16KBチャンク)
+
+Response:
+{
+  "success": true,
+  "data": {
+    "sessionId": "uuid-string",
+    "chunkSize": 16384,
+    "isLastChunk": false,
+    "message": "Chunk received"
+  }
+}
+```
+
+**3. ストリーミング終了**
+```
+POST /api/audio/esp32/stream/finalize/{sessionId}
+Content-Type: application/json
+Body: (空)
+
+Response:
+{
+  "success": true,
+  "data": {
+    "sessionId": "uuid-string",
+    "filePath": "/path/to/file.wav",
+    "filename": "uuid.wav",
+    "fileSize": 123456,
+    "duration": 5.5,
+    "messageId": 123
+  }
+}
+```
+
+**通信仕様**:
+- **プロトコル**: HTTPS（WiFiClientSecure使用）
+- **音声形式**: WAV（PCM、16kHz、32bit、モノラル）
+- **チャンクサイズ**: 16KB（16384バイト）
+- **認証**: SSL/TLS証明書検証（Google Trust Services Root CA）
+
+**処理フロー**:
+1. NFCタグを読み取り、メンターIDを取得
+2. ボタンを押している間、I2Sマイクから音声データを録音（SDカードにWAV形式で保存）
+3. 録音終了後、ストリーミング開始APIを呼び出してセッションIDを取得
+4. SDカードのWAVファイルを16KBチャンクに分割して順次送信
+5. 全チャンク送信後、ストリーミング終了APIを呼び出してファイルを確定
 
 ### データベーススキーマ
 
