@@ -414,7 +414,7 @@ export default function MentorDetail() {
         </div>
       </div>
 
-      <style jsx global>{`
+      <style >{`
         @keyframes sakuraFloat {
           0%, 100% { 
             transform: translateY(0px) rotate(0deg); 
