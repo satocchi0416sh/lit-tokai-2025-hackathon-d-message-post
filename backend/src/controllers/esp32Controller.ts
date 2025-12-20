@@ -4,6 +4,7 @@ import { ApiResponse } from '../types'
 import { AppError } from '../middleware/errorHandler'
 import { MessageService } from '../services/messageService'
 import { AudioStreamingService } from '../services/audioStreamingService'
+import { validateAudioDuration, getWavDuration } from '../utils/audioValidation'
 import * as path from 'path'
 import * as fs from 'fs'
 
@@ -43,20 +44,16 @@ export const uploadWavDirect = asyncHandler(
       }
 
       // Extract WAV metadata for accurate duration
-      let duration = 1 // default duration
-      try {
-        const sampleRate = wavBuffer.readUInt32LE(24)
-        const bitsPerSample = wavBuffer.readUInt16LE(34)
-        const numChannels = wavBuffer.readUInt16LE(22)
-        const dataSize = wavBuffer.length - 44
-        const bytesPerSecond = sampleRate * numChannels * (bitsPerSample / 8)
-        if (bytesPerSecond > 0) {
-          duration = Math.ceil(dataSize / bytesPerSecond)
-        }
-        console.log(`WAV metadata: ${sampleRate}Hz, ${bitsPerSample}bit, ${numChannels}ch, duration=${duration}s`)
-      } catch (e) {
-        console.warn('Could not extract WAV metadata, using default duration')
+      const duration = getWavDuration(wavBuffer)
+      
+      if (duration > 0) {
+        console.log(`WAV metadata extracted: duration=${duration}s`)
+      } else {
+        console.warn('Could not extract WAV metadata')
       }
+
+      // 音声ファイルの長さが1秒以上であることを検証（エラーを投げる）
+      validateAudioDuration(duration, 'ESP32 WAV file')
 
       // ファイル保存
       const timestamp = Date.now()
@@ -207,6 +204,14 @@ export const finalizeEsp32Stream = asyncHandler(
     try {
       // Finalize stream and get file info with mentorId
       const fileInfo = await audioStreamingService.finalizeStream(sessionId)
+      
+      // 音声ファイルの長さが1秒以上であることを検証（エラーを投げる）
+      if (fileInfo.duration < 1) {
+        throw new AppError(
+          `音声ファイルは1秒以上である必要があります。検出された長さ: ${fileInfo.duration}秒`,
+          400
+        )
+      }
 
       // Always try to save to DB
       let dbSaved = false
