@@ -80,37 +80,62 @@ export default function MentorDetail() {
         padding: '30px',
         transform: 'rotate(-0.5deg)'
       }}>
-        {/* Back button as sticky note */}
-        <div className="back-button" style={{
-          backgroundColor: '#fff3cd',
-          border: '2px solid #ffc107',
-          borderRadius: '8px',
-          padding: '8px 16px',
-          marginBottom: '24px',
-          display: 'inline-block',
-          transform: 'rotate(1deg)',
-          boxShadow: '0 4px 8px rgba(0, 0, 0, 0.1)',
-          transition: 'all 0.3s ease',
-          cursor: 'pointer'
-        }}
+        {/* Back button as circular arrow */}
+        <button
+          className="back-button"
           onClick={() => router.push('/')}
+          style={{
+            width: '48px',
+            height: '48px',
+            borderRadius: '50%',
+            background: 'linear-gradient(180deg, #ff9a56 0%, #ff6b35 100%)',
+            border: 'none',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+            marginBottom: '24px',
+            boxShadow: '0 4px 12px rgba(255, 107, 53, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.2)',
+            transition: 'all 0.3s ease',
+            padding: 0,
+            position: 'relative',
+            overflow: 'hidden'
+          }}
           onMouseEnter={(e) => {
-            e.currentTarget.style.transform = 'rotate(1deg) translateY(-2px) scale(1.05)'
-            e.currentTarget.style.boxShadow = '0 6px 12px rgba(0, 0, 0, 0.15)'
+            e.currentTarget.style.transform = 'translateY(-2px) scale(1.05)'
+            e.currentTarget.style.boxShadow = '0 6px 16px rgba(255, 107, 53, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2)'
           }}
           onMouseLeave={(e) => {
-            e.currentTarget.style.transform = 'rotate(1deg) translateY(0) scale(1)'
-            e.currentTarget.style.boxShadow = '0 4px 8px rgba(0, 0, 0, 0.1)'
+            e.currentTarget.style.transform = 'translateY(0) scale(1)'
+            e.currentTarget.style.boxShadow = '0 4px 12px rgba(255, 107, 53, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.2)'
           }}
+          aria-label="寄せ書きボードに戻る"
         >
-          <span style={{
-            fontSize: '14px',
-            fontWeight: 'bold',
-            color: '#856404'
-          }} className="handwritten-text">
-            ← 寄せ書きボードに戻る
-          </span>
-        </div>
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <defs>
+              <linearGradient id="arrowGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="rgba(255, 255, 255, 1)" />
+                <stop offset="100%" stopColor="rgba(255, 255, 255, 0.8)" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M15 7L9 12L15 17"
+              stroke="url(#arrowGradient)"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              style={{
+                filter: 'drop-shadow(0 1px 2px rgba(0, 0, 0, 0.15))'
+              }}
+            />
+          </svg>
+        </button>
 
         {/* Photo album style mentor profile */}
         <div className="mentor-profile" style={{
@@ -473,9 +498,9 @@ export default function MentorDetail() {
           
           /* Back button */
           .back-button {
-            transform: none !important;
-            width: calc(100% - 20px) !important;
-            text-align: center !important;
+            width: 40px !important;
+            height: 40px !important;
+            font-size: 18px !important;
           }
           
           /* Congratulations message */
